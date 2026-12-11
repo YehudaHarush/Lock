@@ -163,6 +163,10 @@ html{overflow:hidden}
 .clue{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;background:var(--card);margin-bottom:8px;animation:rise .45s both cubic-bezier(.2,.8,.2,1)}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
 .ct{font-size:14.5px;line-height:1.3;font-weight:500}
+.ct em{font-style:normal;font-weight:600}
+.ct .cb{color:var(--blue)}
+.ct .cc{color:light-dark(#a86a00,#f6b72c)}
+.ct .c0{color:var(--mute)}
 .dots{display:flex;gap:4px;margin-top:6px}
 .dots u{width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--line)}
 .dots u.b{background:var(--blue);box-shadow:none}
@@ -262,8 +266,8 @@ html{overflow:hidden}
     <h2>איך משחקים</h2>
     <ol>
       <li><span class="ic" dir="ltr">682</span><span>כל שורה היא ניחוש של הקוד, והרמז לידה אומר כמה מהספרות שלו נמצאות בקוד.</span></li>
-      <li><span class="ic"><span class="dots"><u class="b"></u></span></span><span>נקודה מלאה: ספרה נכונה שנמצאת גם במקום הנכון.</span></li>
-      <li><span class="ic"><span class="dots"><u class="c"></u></span></span><span>טבעת: ספרה נכונה, אבל במקום אחר.</span></li>
+      <li><span class="ic sw" style="background:var(--blue)"></span><span><b style="color:var(--blue)">כחול</b>: ספרה נכונה שנמצאת גם במקום הנכון.</span></li>
+      <li><span class="ic sw" style="background:var(--gold)"></span><span><b style="color:light-dark(#a86a00,#f6b72c)">כתום</b>: ספרה נכונה, אבל במקום אחר. הרמז לא אומר איזו מהספרות.</span></li>
       <li><span class="ic">≠</span><span>בכל קוד הספרות שונות זו מזו, ואפס יכול להופיע ראשון.</span></li>
       <li><span class="ic" style="color:var(--mute);text-decoration:line-through">7</span><span>הקשה על ספרה ברמז או במקלדת מסמנת אותה: פעם אחת "לא בקוד", פעמיים "בקוד", שלוש לניקוי.</span></li>
       <li><span class="ic" style="color:var(--blue)">?</span><span>רמז חושף ספרה אחת במקומה, אבל עולה כוכב.</span></li>
@@ -416,12 +420,12 @@ function lockSVG(k,digits,cls){
 }
 
 function clueText(b,c){
- if(!b&&!c)return'אין מספרים נכונים';
- const one=(k,f)=>k===1?`מספר אחד נכון${f}`:`${['','','שני','שלושה','ארבעה'][k]} מספרים נכונים${f}`;
- const N=['','אחד','שניים','שלושה','ארבעה'];
- if(b&&!c)return one(b,' ובמקום הנכון');
- if(c&&!b)return one(c,', אך לא במקום');
- return `${N[b]} ${b>1?'נכונים':'נכון'} ובמקום, ו${N[c]} ${c>1?'נכונים':'נכון'} אך לא במקום`;
+ if(!b&&!c)return'<span class="c0">אין מספרים נכונים</span>';
+ const B=t=>`<em class="cb">${t}</em>`,C=t=>`<em class="cc">${t}</em>`;
+ const W=['','','שני','שלושה','ארבעה'],N=['','אחד','שניים','שלושה','ארבעה'];
+ if(b&&!c)return b===1?B('מספר אחד נכון ובמקום הנכון'):B(`${W[b]} מספרים נכונים ובמקום הנכון`);
+ if(c&&!b)return c===1?C('מספר אחד נכון, אך לא במקום'):C(`${W[c]} מספרים נכונים, אך לא במקום`);
+ return `${B(`${N[b]} ${b>1?'נכונים':'נכון'} ובמקום`)}, ${C(`ו${N[c]} ${c>1?'נכונים':'נכון'} אך לא במקום`)}`;
 }
 const dots=(n,b,c)=>'<span class="dots" dir="ltr">'+Array.from({length:n},(_,i)=>`<u class="${i<b?'b':i<b+c?'c':''}"></u>`).join('')+'</span>';
 
@@ -472,7 +476,7 @@ function startLevel(lv,restore,daily){
  $('gClock').textContent=fmt(Date.now()-G.t0);
  $('codeSub').textContent=`${n} ספרות שונות`;
  $('miniLock').innerHTML=lockSVG(0);
- $('clues').innerHTML=G.clues.map((k,i)=>`<div class="clue" style="animation-delay:${i*45}ms"><div class="ct">${clueText(k.b,k.c)}${dots(n,k.b,k.c)}</div><div class="tiles" dir="ltr">${k.g.map(x=>`<button class="t" data-act="mark" data-d="${x}">${x}</button>`).join('')}</div></div>`).join('');
+ $('clues').innerHTML=G.clues.map((k,i)=>`<div class="clue" style="animation-delay:${i*45}ms"><div class="ct">${clueText(k.b,k.c)}</div><div class="tiles" dir="ltr">${k.g.map(x=>`<button class="t" data-act="mark" data-d="${x}">${x}</button>`).join('')}</div></div>`).join('');
  $('keys').innerHTML=[1,2,3,4,5].map(x=>`<button class="k" data-act="key" data-d="${x}">${x}</button>`).join('')+
   '<button class="k fn" data-act="del" aria-label="מחיקה"><svg viewBox="0 0 24 24"><path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7z"/><path d="M12 9l5 6M17 9l-5 6"/></svg></button>'+
   [6,7,8,9,0].map(x=>`<button class="k" data-act="key" data-d="${x}">${x}</button>`).join('')+

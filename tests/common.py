@@ -1,0 +1,77 @@
+"""Shared helpers for the browser tests.
+
+The game's Supabase calls are routed to a local Postgres that has db/schema.sql loaded,
+so the real SQL functions run without touching the live project.
+"""
+import json
+import os
+
+import psycopg
+
+BASE = os.environ.get('BASE_URL', 'http://localhost:8765/')
+DSN = os.environ.get('DB_DSN', 'host=localhost dbname=postgres user=postgres password=postgres')
+KEY = 'sb_publishable_u5MFLaetJ2O5FT3l3DbnRA_AkJYGssZ'
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+results = []
+
+
+def ok(name, cond, info=''):
+    results.append((name, bool(cond)))
+    print(('PASS ' if cond else 'FAIL ') + name + (f' | {info}' if info != '' else ''), flush=True)
+
+
+def answers():
+    with open(os.path.join(HERE, '.answers.json')) as f:
+        return {int(k): v for k, v in json.load(f).items()}
+
+
+def db():
+    return psycopg.connect(DSN, autocommit=True)
+
+
+def reset_runs():
+    with db() as c:
+        c.execute('truncate public.daily_runs')
+
+
+class Api:
+    """Plays the role of Supabase's REST API for page.route()."""
+
+    def __init__(self):
+        self.offline = False
+
+    def __call__(self, route):
+        if self.offline:
+            return route.abort()
+        req = route.request
+        fn = req.url.split('/rpc/')[1].split('?')[0]
+        args = json.loads(req.post_data or '{}')
+        # The game must send the key on the apikey header only (publishable keys are not JWTs)
+        if req.headers.get('apikey') != KEY or 'authorization' in req.headers:
+            return route.fulfill(status=401, body='bad key header')
+        try:
+            with db() as c:
+                c.execute('set role anon')
+                named = ','.join(f'{k}=>%s' for k in args)
+                res = c.execute(f'select public.{fn}({named})', list(args.values())).fetchone()[0]
+            route.fulfill(status=200, content_type='application/json', body=json.dumps(res))
+        except Exception as e:  # mirror PostgREST's error shape
+            route.fulfill(status=400, content_type='application/json',
+                          body=json.dumps({'message': str(e).split('\n')[0]}))
+
+
+def key(pg, d):
+    pg.click(f'#keys [data-act=key][data-d="{d}"]')
+
+
+def slots(pg):
+    return pg.evaluate("[...document.querySelectorAll('#slots .s')].map(s=>s.textContent).join('')")
+
+
+def saved(pg):
+    return pg.evaluate("JSON.parse(localStorage.getItem('lockpuzzle.v1'))")
+
+
+def failures():
+    return [n for n, c in results if not c]

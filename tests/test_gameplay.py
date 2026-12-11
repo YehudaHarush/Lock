@@ -1,0 +1,141 @@
+"""Regular levels: input, marks, hints, stars, unlocking, saving, reset."""
+from common import BASE, answers, key, ok, saved, slots
+
+
+def run(browser):
+    ANS = answers()
+    ctx = browser.new_context(viewport={'width': 390, 'height': 844})
+    pg = ctx.new_page()
+    errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto(BASE)
+    pg.wait_for_timeout(500)
+
+    pid = saved(pg)['pid']
+    ok('player id created', pid and len(pid) == 36, pid)
+    pg.click('[data-lv="1"]')
+    pg.wait_for_timeout(700)
+    ok('help opens on first level', 'off' not in pg.get_attribute('#helpS', 'class'))
+    pg.click('#helpS .pri')
+    pg.wait_for_timeout(400)
+
+    # clue text
+    ok('clues use colored text, no dots', pg.evaluate(
+        "!document.querySelector('.clue .dots') && !!document.querySelector('.clue .cb') && !!document.querySelector('.clue .cc') && !!document.querySelector('.clue .c0')"))
+
+    # typing
+    key(pg, '0'); key(pg, '0')
+    ok('same digit moves instead of repeating', slots(pg) == '0', slots(pg))
+    key(pg, '4'); pg.click('[data-act=del]')
+    ok('delete removes the last digit', slots(pg) == '0', slots(pg))
+    pg.click('[data-act=clear]')
+    ok('clear empties the code', slots(pg) == '', slots(pg))
+    pg.click('#slots .s[data-i="2"]'); key(pg, '9')
+    ok('tapping a slot then typing fills that slot',
+       pg.evaluate("document.querySelector('#slots .s[data-i=\"2\"]').textContent") == '9')
+    pg.click('[data-act=clear]')
+
+    # marks
+    pg.click('.t[data-d="7"]')
+    ok('tap marks digit out on tile and keypad', pg.evaluate(
+        "document.querySelector('.t[data-d=\"7\"]').classList.contains('m1') && document.querySelector('.k[data-d=\"7\"]').classList.contains('m1')"))
+    pg.click('.t[data-d="7"]')
+    ok('second tap marks digit in', pg.evaluate("document.querySelector('.t[data-d=\"7\"]').classList.contains('m2')"))
+    pg.click('.t[data-d="7"]')
+    ok('third tap clears the mark', pg.evaluate("!document.querySelector('.t[data-d=\"7\"]').className.match(/m[12]/)"))
+    k = pg.locator('#keys [data-d="3"]').bounding_box()
+    pg.mouse.move(k['x'] + 10, k['y'] + 10); pg.mouse.down(); pg.wait_for_timeout(600); pg.mouse.up(); pg.wait_for_timeout(100)
+    ok('long-press on a key marks without typing',
+       pg.evaluate("document.querySelector('.k[data-d=\"3\"]').classList.contains('m1')") and slots(pg) == '')
+    pg.click('.t[data-d="3"]'); pg.click('.t[data-d="3"]')
+
+    # wrong guess, with fast typing during the shake
+    wrong = next(g for g in ['159', '157', '153'] if g != ANS[1])
+    for d in wrong:
+        key(pg, d)
+    pg.wait_for_timeout(250); key(pg, '6'); key(pg, '7'); pg.wait_for_timeout(900)
+    ok('fast typing during the shake counts one wrong guess', saved(pg)['prog']['1']['wrong'] == 1, saved(pg)['prog']['1'])
+    ok('slots clear after a wrong guess', slots(pg) == '', slots(pg))
+
+    # level reset keeps time and wrong count
+    key(pg, '0'); pg.click('.t[data-d="8"]'); t1 = saved(pg)['prog']['1']['el']
+    pg.click('#rstBtn'); pg.click('#rstBtn'); pg.wait_for_timeout(200)
+    s = saved(pg)['prog']['1']
+    ok('level reset clears code and marks', slots(pg) == '' and s['marks'] == {}, s)
+    ok('level reset keeps wrong count and time', s['wrong'] == 1 and s['el'] >= t1, s)
+
+    # reload in the middle of a level
+    key(pg, '0'); pg.wait_for_timeout(1200)
+    pg.reload(); pg.wait_for_timeout(600)
+    ok('player id survives a reload', saved(pg)['pid'] == pid)
+    pg.click('[data-lv="1"]'); pg.wait_for_timeout(600)
+    ok('help does not reopen', 'off' in pg.get_attribute('#helpS', 'class'))
+    ok('typed code restored after reload', slots(pg) == '0', slots(pg))
+    ok('clock continues after reload', pg.text_content('#gClock') >= '0:01', pg.text_content('#gClock'))
+
+    # hint
+    pg.click('#hintBtn'); pg.wait_for_timeout(300)
+    s = saved(pg)['prog']['1']; hi = s['hints'][0]
+    ok('hint reveals the right digit in its place', s['entry'][hi] == int(ANS[1][hi]), s)
+    ok('hint counter goes down', pg.text_content('#hintN') == '1')
+
+    # solve: 1 hint -> 2 stars
+    pg.click('[data-act=clear]')
+    for i, d in enumerate(ANS[1]):
+        if i != hi:
+            key(pg, d)
+    pg.wait_for_timeout(1800)
+    ok('win sheet appears', 'off' not in pg.get_attribute('#win', 'class'))
+    ok('2 stars saved after one hint', saved(pg)['done'].get('1') == 2, saved(pg)['done'])
+    ok('saved progress of a solved level is cleared', '1' not in saved(pg)['prog'])
+    pg.click('#nextBtn'); pg.wait_for_timeout(700)
+    ok('"next" opens level 2', pg.text_content('#gLv') == 'שלב 2')
+
+    # replay for 3 stars
+    pg.click('.gh [data-act=home]'); pg.wait_for_timeout(500)
+    ok('level 2 open, level 3 locked', pg.evaluate("!!document.querySelector('[data-lv=\"2\"]') && !document.querySelector('[data-lv=\"3\"]')"))
+    pg.click('[data-lv="1"]'); pg.wait_for_timeout(500)
+    ok('replay starts clean', slots(pg) == '' and pg.text_content('#hintN') == '2')
+    for d in ANS[1]:
+        key(pg, d)
+    pg.wait_for_timeout(1500)
+    ok('best score kept (3 stars)', saved(pg)['done'].get('1') == 3, saved(pg)['done'])
+    pg.click('#win .sec'); pg.wait_for_timeout(400)
+
+    # keyboard and hint limit
+    pg.click('[data-lv="2"]'); pg.wait_for_timeout(500)
+    pg.keyboard.press('0'); pg.keyboard.press('9'); pg.keyboard.press('Backspace')
+    ok('keyboard digits and Backspace', slots(pg) == '0', slots(pg))
+    pg.click('#hintBtn'); pg.wait_for_timeout(150); pg.click('#hintBtn'); pg.wait_for_timeout(600)
+    ok('hints stop at digits minus one', len(saved(pg)['prog'].get('2', {}).get('hints', [])) == 2 or saved(pg)['done'].get('2'))
+    ok('hint button dims at zero', pg.evaluate("document.getElementById('hintBtn').classList.contains('dim')"))
+    pg.click('.gh [data-act=home]'); pg.wait_for_timeout(400)
+
+    # last level, then random
+    pg.evaluate("const s=JSON.parse(localStorage.getItem('lockpuzzle.v1'));for(let i=1;i<40;i++)s.done[i]=3;localStorage.setItem('lockpuzzle.v1',JSON.stringify(s))")
+    pg.reload(); pg.wait_for_timeout(500)
+    pg.click('[data-lv="40"]'); pg.wait_for_timeout(500)
+    ok('level 40 has 4 digits', pg.evaluate("document.querySelectorAll('#slots .s').length") == 4)
+    for d in ANS[40]:
+        key(pg, d)
+    pg.wait_for_timeout(1500)
+    ok('finishing level 40 shows the final title', pg.text_content('#winT') == 'סיימת את כל השלבים')
+    ok('then offers a random challenge', pg.text_content('#nextBtn') == 'אתגר אקראי')
+    pg.click('#nextBtn'); pg.wait_for_timeout(800)
+    ok('random challenge opens', pg.text_content('#gLv') == 'אתגר אקראי')
+    pg.click('.gh [data-act=home]'); pg.wait_for_timeout(400)
+    ok('home says all levels done', pg.text_content('#contBtn') == 'כל השלבים הושלמו')
+    ok('star total shown', pg.text_content('#totStars').startswith('120'), pg.text_content('#totStars'))
+
+    # progress reset
+    pg.click('#resetBtn'); pg.click('#resetBtn'); pg.wait_for_timeout(300)
+    s = saved(pg)
+    ok('progress reset clears stars and keeps the player id', s['done'] == {} and s['pid'] == pid)
+
+    # install card
+    visible = pg.evaluate("!document.getElementById('instCard').hidden")
+    pg.click('[data-act=instx]'); pg.reload(); pg.wait_for_timeout(400)
+    ok('install card stays dismissed', visible and pg.evaluate("document.getElementById('instCard').hidden"))
+
+    ok('no script errors (gameplay)', not errs, errs)
+    ctx.close()

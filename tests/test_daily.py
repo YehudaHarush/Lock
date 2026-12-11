@@ -1,0 +1,120 @@
+"""Daily puzzle against the real SQL functions: start, wrong guess, hint, resume, win, leaderboard, permissions."""
+from common import BASE, Api, db, key, ok, reset_runs, slots
+
+
+def run_row(pid):
+    with db() as c:
+        x = c.execute("select row_to_json(r) from daily_runs r where day=il_today() and player_id=%s", (pid,)).fetchone()
+    return x[0] if x else None
+
+
+def run(browser):
+    reset_runs()
+    with db() as c:
+        secret, clues = c.execute("select secret, clues from daily_puzzles where day=il_today()").fetchone()
+    api = Api()
+    errs = []
+
+    # ---------- player A ----------
+    ca = browser.new_context(viewport={'width': 390, 'height': 844})
+    pa = ca.new_page(); pa.on('pageerror', lambda e: errs.append(str(e)))
+    pa.route('**/rest/v1/rpc/**', api)
+    pa.goto(BASE); pa.wait_for_timeout(500)
+    pid_a = pa.evaluate("JSON.parse(localStorage.getItem('lockpuzzle.v1')).pid")
+
+    pa.click('.dc'); pa.wait_for_timeout(400)
+    ok('nickname asked first', 'off' not in pa.get_attribute('#nickS', 'class'))
+    pa.fill('#nickIn', 'א'); pa.click('[data-act=savenick]')
+    ok('one-letter nickname rejected', 'off' not in pa.get_attribute('#nickS', 'class'))
+    pa.fill('#nickIn', '  יהודה  '); pa.keyboard.press('Enter'); pa.wait_for_timeout(500)
+    ok('"ready?" screen before the clock starts', 'off' not in pa.get_attribute('#readyS', 'class'))
+    ok('nothing stored on the server before "start"', run_row(pid_a) is None)
+    pa.click('#readyS .sec'); pa.wait_for_timeout(300)
+    ok('"not now" goes back without starting', run_row(pid_a) is None and pa.text_content('#dailyGo') == 'שחק')
+
+    pa.click('.dc'); pa.wait_for_timeout(300); pa.click('[data-act=godaily]'); pa.wait_for_timeout(1200)
+    r = run_row(pid_a)
+    ok('run created on the server with trimmed nickname', r and r['nickname'] == 'יהודה')
+    shown = pa.evaluate("[...document.querySelectorAll('.clue')].map(c=>[...c.querySelectorAll('.t')].map(t=>t.textContent).join(''))")
+    ok('clues on screen match the server', shown == [k['g'] for k in clues], shown)
+    ok('daily code has 4 slots', pa.evaluate("document.querySelectorAll('#slots .s').length") == 4)
+
+    wrong = next(g for g in ['0123', '4567', '8901', '2345'] if g != secret)
+    for d in wrong:
+        key(pa, d)
+    pa.wait_for_timeout(1300)
+    ok('wrong guess counted on the server', run_row(pid_a)['wrong'] == 1)
+    pa.click('#hintBtn'); pa.wait_for_timeout(800)
+    r = run_row(pid_a)
+    ok('hint stored on the server and shown', len(r['hints']) == 1 and slots(pa) == secret[r['hints'][0]], (r['hints'], slots(pa)))
+
+    pa.click('.gh [data-act=home]'); pa.wait_for_timeout(600)
+    ok('home shows "continue"', pa.text_content('#dailyGo') == 'המשך')
+    pa.reload(); pa.wait_for_timeout(700)
+    ok('"continue" survives a reload (same player)', pa.text_content('#dailyGo') == 'המשך'
+       and pa.evaluate("JSON.parse(localStorage.getItem('lockpuzzle.v1')).pid") == pid_a)
+    pa.click('.dc'); pa.wait_for_timeout(1200)
+    ok('"continue" skips the ready screen', 'off' in pa.get_attribute('#readyS', 'class') and pa.text_content('#gLv') == 'חידה יומית')
+    ok('hint restored after reload', slots(pa) == secret[r['hints'][0]], slots(pa))
+    ok('server clock still running', pa.text_content('#gClock') >= '0:03', pa.text_content('#gClock'))
+
+    for i, d in enumerate(secret):
+        if i not in r['hints']:
+            key(pa, d)
+    pa.wait_for_timeout(1800)
+    ok('win shows rank 1 of 1', 'מקום 1 מתוך 1' in pa.inner_text('#winStars'), pa.inner_text('#winStars'))
+    ok('penalty time shown', 'ניקוד עם קנסות' in pa.text_content('#winStat'), pa.text_content('#winStat'))
+    ok('lock shows the code', pa.evaluate("[...document.querySelectorAll('#winLock .wd')].map(t=>t.textContent).join('')") == secret)
+    pa.click('#nextBtn'); pa.wait_for_timeout(900)
+    ok('leaderboard opens from the win screen', 'יהודה' in pa.inner_text('#bList'))
+
+    # ---------- player B: same nickname ----------
+    cb = browser.new_context(viewport={'width': 390, 'height': 844})
+    pb = cb.new_page(); pb.on('pageerror', lambda e: errs.append(str(e)))
+    pb.route('**/rest/v1/rpc/**', api)
+    pb.goto(BASE); pb.wait_for_timeout(500)
+    pb.click('.dc'); pb.wait_for_timeout(300); pb.fill('#nickIn', 'יהודה'); pb.click('[data-act=savenick]'); pb.wait_for_timeout(300)
+    pb.click('[data-act=godaily]'); pb.wait_for_timeout(1000)
+    ok('taken nickname asks for another', 'off' not in pb.get_attribute('#nickS', 'class') and 'תפוס' in pb.text_content('#nickMsg'))
+    pb.fill('#nickIn', '<img src=x onerror=alert(1)>'); pb.click('[data-act=savenick]'); pb.wait_for_timeout(1200)
+    ok('retry opens the puzzle', pb.text_content('#gLv') == 'חידה יומית')
+    for d in secret:
+        key(pb, d)
+    pb.wait_for_timeout(1800)
+    ok('clean solve ranks 1 of 2', 'מקום 1 מתוך 2' in pb.inner_text('#winStars'), pb.inner_text('#winStars'))
+    pb.click('#nextBtn'); pb.wait_for_timeout(900)
+    ok('names are shown as text, not HTML', pb.evaluate("!document.querySelector('#bList img')") and '<img' in pb.inner_text('#bList'))
+    ok('player count line', pb.text_content('#bSub') == '2 שיחקו היום · 2 פתרו', pb.text_content('#bSub'))
+
+    # ---------- player A again ----------
+    pa.goto(BASE); pa.wait_for_timeout(1400)
+    ok('home card shows the updated rank', pa.text_content('#dailyGo') == 'הטבלה' and 'מקום 2' in pa.text_content('#dSub'), pa.text_content('#dSub'))
+    pa.click('.dc'); pa.wait_for_timeout(1000)
+    ok('a finished player gets the board, not a second try', 'off' not in pa.get_attribute('#boardS', 'class') and run_row(pid_a)['wrong'] == 1)
+    pa.click('[data-act=editnick]'); pa.wait_for_timeout(300)
+    ok('change nickname is prefilled', pa.input_value('#nickIn') == 'יהודה')
+
+    # ---------- direct database access as the public key ----------
+    with db() as c:
+        c.execute('set role anon')
+        for q, name in [("select * from daily_puzzles", 'read the answers table'),
+                        ("select * from daily_runs", 'read the runs table'),
+                        ("update daily_runs set wrong=0", 'edit runs'),
+                        ("select public.run_state(null,null)", 'call an internal helper')]:
+            try:
+                c.execute(q); ok('public key blocked: ' + name, False)
+            except Exception as e:
+                ok('public key blocked: ' + name, 'permission denied' in str(e))
+
+    # ---------- offline ----------
+    cc = browser.new_context(viewport={'width': 390, 'height': 844})
+    pc = cc.new_page(); pc.route('**/rest/v1/rpc/**', api)
+    pc.goto(BASE); pc.wait_for_timeout(400); api.offline = True
+    pc.click('.dc'); pc.fill('#nickIn', 'מאיה'); pc.click('[data-act=savenick]'); pc.wait_for_timeout(300)
+    pc.click('[data-act=godaily]'); pc.wait_for_timeout(800)
+    ok('offline: message shown, stays on home', 'אין חיבור' in pc.text_content('#toast') and pc.evaluate("document.getElementById('home').className") == 'scr')
+
+    ok('no script errors (daily)', not errs, errs)
+    for c in (ca, cb, cc):
+        c.close()
+    reset_runs()
