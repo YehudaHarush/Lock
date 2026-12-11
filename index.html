@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#2446f5">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="המנעול">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -26,11 +26,14 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .scr{position:absolute;inset:0;display:flex;flex-direction:column;transition:transform .42s cubic-bezier(.2,.8,.2,1),opacity .3s;background:var(--bg)}
 html{overflow:hidden}
+.sbar{position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:var(--hero);z-index:50;pointer-events:none}
+body.ingame .sbar{background:light-dark(var(--hero),var(--bg))}
 .scr.off{opacity:0;pointer-events:none;visibility:hidden;transform:scale(.97);transition:transform .42s,opacity .3s,visibility 0s .42s}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<div class="sbar" aria-hidden="true"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <defs>
 <linearGradient id="gSteel" x1="0" x2="1"><stop offset="0" stop-color="#c9ced9"/><stop offset=".45" stop-color="#f4f6fa"/><stop offset="1" stop-color="#8d94a6"/></linearGradient>
@@ -454,6 +457,7 @@ function show(v){
  view=v;
  $('home').classList.toggle('off',v!=='home');
  $('game').classList.toggle('off',v!=='game');
+ document.body.classList.toggle('ingame',v==='game');
  if(v==='home'){renderHome();$('win').classList.add('off')}
 }
 
