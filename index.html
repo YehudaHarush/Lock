@@ -93,6 +93,23 @@ html{overflow:hidden}
 .reset{display:block;margin:22px auto 0;color:var(--mute);font-size:14px;height:44px;padding:0 12px}
 .reset.arm{color:var(--red);font-weight:600}
 </style>
+<style>
+.inst{max-width:560px;margin:20px auto 0;padding:0 max(20px,env(safe-area-inset-right,0px)) 0 max(20px,env(safe-area-inset-left,0px))}
+.ic2{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border-radius:20px;padding:12px 12px 12px 14px;animation:rise .5s both}
+.ic2 img{width:52px;height:52px;border-radius:13px;display:block;box-shadow:0 4px 10px rgba(20,40,160,.25)}
+.ic2 b{display:block;font-size:16px;font-weight:600}
+.ic2 small{display:block;font-size:13px;color:var(--mute);line-height:1.35}
+.ic2 .go{height:40px;padding:0 16px;border-radius:12px;background:var(--blue);color:#fff;font-weight:600;font-size:15px}
+.ic2 .x{width:32px;height:32px;margin-inline-start:-4px;color:var(--mute);font-size:20px;line-height:1}
+.inst[hidden]{display:none}
+</style>
+  <div class="inst" id="instCard" hidden>
+    <div class="ic2">
+      <img src="icon-192.png" alt="">
+      <div><b>התקינו כאפליקציה</b><small>מסך מלא, גם בלי אינטרנט</small></div>
+      <div style="display:flex;align-items:center;gap:4px"><button class="go" data-act="install">התקנה</button><button class="x" data-act="instx" aria-label="סגירה">×</button></div>
+    </div>
+  </div>
   <div class="lv" id="levels"></div>
   <div class="lv" style="padding-top:0">
     <div class="extra">
@@ -223,6 +240,26 @@ html{overflow:hidden}
     </ol>
     <button class="pri" data-act="closehelp">הבנתי</button>
   </div>
+</div>
+<style>
+.howto{text-align:start}
+.howto h2{text-align:center}
+.howto .lead{text-align:center;margin:0 0 18px}
+.steps{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:10px}
+.steps li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:start;background:var(--card);border-radius:18px;padding:14px;animation:rise .45s both}
+.steps li:nth-child(2){animation-delay:.08s}.steps li:nth-child(3){animation-delay:.16s}
+.steps .n{width:30px;height:30px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:600;font-size:15px}
+.steps b{display:block;font-size:16px;font-weight:600;line-height:1.35}
+.steps small{display:block;color:var(--mute);font-size:13.5px;margin-top:2px}
+.mock{margin-top:10px;display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:12px;padding:10px 12px;box-shadow:inset 0 0 0 1px var(--line);font-size:15px;font-weight:500}
+.mock svg{width:24px;height:24px;flex:none;fill:none;stroke:var(--blue);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mock img{width:30px;height:30px;border-radius:8px}
+.mock .sp{flex:1}
+.mock .add{color:var(--blue);font-weight:600}
+.linkbox{direction:ltr;text-align:center;background:var(--card);border-radius:12px;padding:12px;font-size:14px;margin:0 0 12px;word-break:break-all;-webkit-user-select:text;user-select:text}
+</style>
+<div class="sheet off" id="instS" data-act="closeinst">
+  <div class="sc howto" id="instBody"></div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -478,6 +515,50 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('pointerdown',e=>{const k=e.target.closest('[data-act=key]');if(!k||!G)return;lpFired=false;clearTimeout(lpT);lpT=setTimeout(()=>{lpFired=true;const d=k.dataset.d;G.marks[d]=((G.marks[d]||0)+1)%3;buzz(12);paint()},450)});
 ['pointerup','pointercancel','pointerleave'].forEach(t=>document.addEventListener(t,()=>clearTimeout(lpT)));
 document.addEventListener('click',e=>{if(lpFired&&e.target.closest('[data-act=key]')){e.stopImmediatePropagation();lpFired=false}},true);
+
+// install as app
+const UA=navigator.userAgent;
+const isIOS=/iPhone|iPad|iPod/.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isAndroid=/Android/.test(UA);
+const inApp=/FBAN|FBAV|Instagram|WhatsApp|Line\/|Telegram|TikTok|Snapchat|; wv\)/.test(UA);
+const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+let deferred=null;
+const IC={
+ share:'<svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>',
+ plus:'<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>',
+ dots:'<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/></svg>',
+ phone:'<svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg>'
+};
+const step=(n,t,s,mock)=>`<li><span class="n">${n}</span><div><b>${t}</b><small>${s}</small><div class="mock">${mock}</div></div></li>`;
+const appMock='<img src="icon-192.png" alt=""><span class="sp">המנעול</span>';
+function instHTML(){
+ if(inApp)return `<h2>פתחו בדפדפן</h2><p class="lead">האפליקציה שבתוכה נפתח הקישור לא מאפשרת להתקין. פתחו אותו ב-${isIOS?'Safari':'Chrome'}, ושם לחצו שוב על "התקנה".</p><div class="linkbox" id="lnk">${location.href.replace(/[<>&"]/g,'')}</div><button class="pri" data-act="copylink">העתקת הקישור</button><button class="sec" data-act="closeinst2">סגירה</button>`;
+ if(isIOS)return `<h2>הופכים לאפליקציה</h2><p class="lead">3 צעדים קצרים, פחות מחצי דקה</p><ol class="steps">`+
+  step(1,'לוחצים על כפתור השיתוף','בסרגל של הדפדפן. אם הוא לא מופיע, הוא בתוך תפריט ה-•••',IC.share+'<span class="sp">שיתוף</span>')+
+  step(2,'בוחרים "הוסף למסך הבית"','אם צריך, גוללים קצת למטה ברשימה','<span class="sp">הוסף למסך הבית</span>'+IC.plus)+
+  step(3,'לוחצים "הוסף"','האייקון מופיע במסך הבית, ומשם המשחק נפתח במסך מלא',appMock+'<span class="add">הוסף</span>')+
+  `</ol><button class="pri" data-act="closeinst2">הבנתי</button>`;
+ if(isAndroid)return `<h2>הופכים לאפליקציה</h2><p class="lead">3 צעדים קצרים ב-Chrome</p><ol class="steps">`+
+  step(1,'לוחצים על שלוש הנקודות','בפינה העליונה של הדפדפן',IC.dots+'<span class="sp">תפריט</span>')+
+  step(2,'בוחרים "התקנת אפליקציה"','או "הוספה למסך הבית", תלוי בגרסה','<span class="sp">התקנת אפליקציה</span>'+IC.phone)+
+  step(3,'מאשרים "התקנה"','האייקון מופיע במסך הבית, ומשם המשחק נפתח במסך מלא',appMock+'<span class="add">התקנה</span>')+
+  `</ol><button class="pri" data-act="closeinst2">הבנתי</button>`;
+ return `<h2>הופכים לאפליקציה</h2><p class="lead">במחשב, ב-Chrome או ב-Edge: לוחצים על סמל ההתקנה בצד שורת הכתובת ומאשרים. בטלפון: פותחים את הקישור ובוחרים "הוספה למסך הבית".</p><button class="pri" data-act="closeinst2">הבנתי</button>`;
+}
+function syncInstCard(){let x=false;try{x=localStorage.getItem('lockpuzzle.instx')==='1'}catch(e){}$('instCard').hidden=standalone()||x}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;syncInstCard()});
+addEventListener('appinstalled',()=>{deferred=null;$('instCard').hidden=true;$('instS').classList.add('off');toast('המשחק הותקן')});
+syncInstCard();
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+ if(a==='install'){
+  if(deferred){try{deferred.prompt();const r=await deferred.userChoice;if(r.outcome==='accepted')$('instCard').hidden=true}catch(err){}deferred=null;return}
+  $('instBody').innerHTML=instHTML();$('instS').classList.remove('off');return;
+ }
+ if(a==='instx'){$('instCard').hidden=true;try{localStorage.setItem('lockpuzzle.instx','1')}catch(err){}return}
+ if(a==='closeinst2'||(a==='closeinst'&&e.target===b)){$('instS').classList.add('off');return}
+ if(a==='copylink'){try{await navigator.clipboard.writeText(location.href);toast('הקישור הועתק')}catch(err){toast('סמנו את הקישור והעתיקו')}}
+});
 
 // hero lock with rolling digits
 $('heroLock').innerHTML=lockSVG(3,['?','?','?']);
