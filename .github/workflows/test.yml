@@ -1,9 +1,13 @@
 name: Tests
 
+# Runs when game code or tests change. README and image edits skip it.
 on:
   push:
-    branches: [main, dev]
+    branches: [dev]
+    paths-ignore: ['**.md', '**.jpg', '**.png']
   pull_request:
+    branches: [main]
+    paths-ignore: ['**.md', '**.jpg', '**.png']
   workflow_dispatch:
 
 jobs:
