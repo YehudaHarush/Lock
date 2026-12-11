@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>פתח את המנעול</title>
+<meta name="claude:search" content="A mobile logic puzzle game in Hebrew: crack a lock's code from a set of guesses and clues, like the classic padlock riddle and Mastermind. Players move through 40 levels from easy three-digit codes to expert four-digit codes, enter digits on a keypad, mark digits as ruled in or out, and earn up to three stars. Clean modern look with a cobalt padlock, rounded digit tiles and smooth animations.">
+<meta name="theme-color" content="#2446f5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="המנעול">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+@font-face{font-family:Rubik;font-style:normal;font-weight:300 900;font-display:swap;src:url(rubik-hebrew.woff2) format("woff2");unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:Rubik;font-style:normal;font-weight:300 900;font-display:swap;src:url(rubik-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+html,body{overscroll-behavior:none;-webkit-touch-callout:none}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c0e19);--card:light-dark(#f1f1f4,#181b2b);--card2:light-dark(#e7e8ee,#21253a);--ink:light-dark(#10121f,#eef0fa);--mute:light-dark(#6a6e80,#8f94ab);--line:light-dark(#e2e3ea,#2a2e45);--blue:light-dark(#2446f5,#5573ff);--blue2:light-dark(#1630c4,#3a55e6);--gold:#f6b72c;--red:#f0473c;--hero:light-dark(#2446f5,#1a2fb8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,"Segoe UI",Arial,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column;transition:transform .42s cubic-bezier(.2,.8,.2,1),opacity .3s;background:var(--bg)}
+html{overflow:hidden}
+.scr.off{opacity:0;pointer-events:none;visibility:hidden;transform:scale(.97);transition:transform .42s,opacity .3s,visibility 0s .42s}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<linearGradient id="gSteel" x1="0" x2="1"><stop offset="0" stop-color="#c9ced9"/><stop offset=".45" stop-color="#f4f6fa"/><stop offset="1" stop-color="#8d94a6"/></linearGradient>
+<linearGradient id="gBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a68ff"/><stop offset="1" stop-color="#1a32c9"/></linearGradient>
+<linearGradient id="gBodyW" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9def0"/></linearGradient>
+</defs>
+</svg>
+
+<style>
+#home{overflow-y:auto;overflow-x:hidden}
+#home>*{flex-shrink:0}
+.hero{background:var(--hero);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 28px) max(20px,env(safe-area-inset-right,0px)) 30px max(20px,env(safe-area-inset-left,0px));position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;inset:auto -20% -60% -20%;height:90%;background:radial-gradient(closest-side,rgba(255,255,255,.16),transparent);pointer-events:none}
+.hin{max-width:560px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;position:relative;z-index:1}
+.hero h1{font-size:clamp(34px,9vw,48px);line-height:1.05;margin:0 0 10px;font-weight:700;letter-spacing:-.01em}
+.hero p{margin:0;font-size:16px;opacity:.86;max-width:30ch}
+.hlock{width:clamp(110px,32vw,160px)}
+.hlock svg{width:100%;height:auto;display:block;filter:drop-shadow(0 14px 18px rgba(0,0,20,.28))}
+.hbtns{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;align-items:center}
+.cta{background:#fff;color:#1630c4;font-weight:600;font-size:17px;padding:0 24px;height:52px;border-radius:16px;box-shadow:0 8px 20px rgba(0,0,30,.22);transition:transform .15s}
+.cta:active{transform:scale(.97)}
+.tot{display:flex;align-items:center;gap:6px;font-weight:500;background:rgba(255,255,255,.14);height:52px;padding:0 16px;border-radius:16px}
+.tot svg{width:18px;height:18px;fill:var(--gold)}
+</style>
+<section id="home" class="scr">
+  <div class="hero">
+    <div class="hin">
+      <div>
+        <h1>פתח את המנעול</h1>
+        <p>חידות היגיון של קוד ורמזים. 40 שלבים, מקל ועד מומחה.</p>
+      </div>
+      <div class="hlock" id="heroLock"></div>
+      <div class="hbtns">
+        <button class="cta" id="contBtn" data-act="cont">המשך · שלב 1</button>
+        <div class="tot"><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg><span id="totStars">0 / 120</span></div>
+      </div>
+    </div>
+  </div>
+
+<style>
+.lv{max-width:560px;margin:0 auto;padding:8px max(20px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 28px) max(20px,env(safe-area-inset-left,0px))}
+.tier{margin-top:24px}
+.th{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+.th h2{font-size:20px;margin:0;font-weight:600}
+.th h2 small{font-size:14px;color:var(--mute);font-weight:400;margin-inline-start:6px}
+.th span{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.cell{aspect-ratio:1;border-radius:16px;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:19px;font-weight:600;font-variant-numeric:tabular-nums;transition:transform .15s,background .2s}
+.cell:active{transform:scale(.94)}
+.cell .st{display:flex;gap:1px}
+.cell .st svg{width:11px;height:11px;fill:var(--line)}
+.cell .st svg.on{fill:var(--gold)}
+.cell.done{background:light-dark(#e6eaff,#1d2550)}
+.cell.now{background:var(--blue);color:#fff;box-shadow:0 8px 18px light-dark(rgba(36,70,245,.3),rgba(0,0,0,.4))}
+.cell.now .st svg{fill:rgba(255,255,255,.35)}
+.cell.lock{color:var(--mute);background:transparent;box-shadow:inset 0 0 0 1.5px var(--line);cursor:default}
+.cell.lock svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+.extra{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:28px}
+.ghost{height:52px;border-radius:16px;background:var(--card);font-weight:500;font-size:16px}
+.reset{display:block;margin:22px auto 0;color:var(--mute);font-size:14px;height:44px;padding:0 12px}
+.reset.arm{color:var(--red);font-weight:600}
+</style>
+  <div class="lv" id="levels"></div>
+  <div class="lv" style="padding-top:0">
+    <div class="extra">
+      <button class="ghost" data-act="random">אתגר אקראי</button>
+      <button class="ghost" data-act="help">איך משחקים</button>
+    </div>
+    <button class="reset" id="resetBtn" data-act="reset">איפוס התקדמות</button>
+  </div>
+</section>
+
+<style>
+.gh{display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top,0px) + 8px) max(10px,env(safe-area-inset-right,0px)) 8px max(10px,env(safe-area-inset-left,0px))}
+.ib{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;position:relative;transition:background .15s}
+.ib:active{background:var(--card)}
+.ib svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib i{position:absolute;top:4px;left:4px;min-width:17px;height:17px;border-radius:9px;background:var(--blue);color:#fff;font:600 11px/17px Rubik,sans-serif;font-style:normal;text-align:center}
+.ib.dim{opacity:.35}
+.gt{flex:1;display:flex;align-items:center;gap:10px;padding-inline-start:4px}
+.gt b{font-size:20px;font-weight:600}
+.chip{font-size:13px;font-weight:500;padding:3px 10px;border-radius:20px;background:var(--card);color:var(--mute)}
+.board{flex:1;overflow-y:auto;padding:6px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px))}
+.bin{max-width:520px;margin:0 auto}
+.clue{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;background:var(--card);margin-bottom:8px;animation:rise .45s both cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+.ct{font-size:14.5px;line-height:1.3;font-weight:500}
+.dots{display:flex;gap:4px;margin-top:6px}
+.dots u{width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--line)}
+.dots u.b{background:var(--blue);box-shadow:none}
+.dots u.c{box-shadow:inset 0 0 0 2.5px var(--gold)}
+.tiles,.slots{display:flex;gap:6px}
+.t{width:var(--ts);height:var(--ts);border-radius:12px;background:var(--bg);font-size:calc(var(--ts)*.48);font-weight:600;display:grid;place-items:center;box-shadow:0 1px 0 var(--line),inset 0 0 0 1px var(--line);transition:opacity .2s,color .2s,box-shadow .2s,transform .12s;position:relative;font-variant-numeric:tabular-nums}
+.t:active{transform:scale(.92)}
+.m1{opacity:.3}
+.t.m1::after{content:"";position:absolute;width:62%;height:2px;background:currentColor;transform:rotate(-35deg);border-radius:2px}
+.t.m2{color:var(--blue);box-shadow:inset 0 0 0 2px var(--blue)}
+.tip{font-size:13px;color:var(--mute);text-align:center;margin:10px 0 0}
+</style>
+<section id="game" class="scr off">
+  <header class="gh">
+    <button class="ib" data-act="home" aria-label="חזרה לשלבים"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <div class="gt"><b id="gLv">שלב 1</b><span class="chip" id="gTier">קל</span></div>
+    <button class="ib" data-act="help" aria-label="איך משחקים"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17.2v.1"/></svg></button>
+    <button class="ib" id="hintBtn" data-act="hint" aria-label="רמז"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg><i id="hintN">2</i></button>
+  </header>
+  <div class="board"><div class="bin"><div id="clues"></div><p class="tip">הקשה על ספרה מסמנת אותה: פעם אחת "לא בקוד", פעמיים "בקוד".</p></div></div>
+
+<style>
+.dock{padding:12px max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 14px) max(16px,env(safe-area-inset-left,0px));border-top:1px solid var(--line);background:var(--bg)}
+.din{max-width:520px;margin:0 auto}
+.coderow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:0 12px 12px}
+.cl{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px}
+.cl svg{width:34px;height:auto;display:block}
+.cl small{display:block;font-size:13px;color:var(--mute);font-weight:400}
+.s{width:var(--ts);height:calc(var(--ts) + 8px);border-radius:13px;font-size:calc(var(--ts)*.52);font-weight:600;display:grid;place-items:center;box-shadow:inset 0 0 0 2px var(--line);transition:box-shadow .2s,background .2s,color .2s,transform .2s;font-variant-numeric:tabular-nums}
+.s.f{box-shadow:inset 0 0 0 2px var(--ink)}
+.s.a{box-shadow:inset 0 0 0 2.5px var(--blue),0 0 0 4px light-dark(rgba(36,70,245,.14),rgba(85,115,255,.22))}
+.s.h{background:var(--blue);color:#fff;box-shadow:none}
+.s.pop{animation:pop .22s}
+@keyframes pop{50%{transform:scale(1.12)}}
+.slots.bad .s{box-shadow:inset 0 0 0 2.5px var(--red);color:var(--red)}
+.slots.bad{animation:shake .42s}
+@keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+.slots.ok .s{background:var(--blue);color:#fff;box-shadow:none;transform:translateY(-3px)}
+.keys{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
+.k{height:50px;border-radius:14px;background:var(--card);font-size:22px;font-weight:500;transition:transform .1s,background .15s,opacity .2s,color .2s;display:grid;place-items:center;position:relative}
+.k:active{transform:scale(.93);background:var(--card2)}
+.k.m1{opacity:.32}
+.k.m2{color:var(--blue);box-shadow:inset 0 0 0 2px var(--blue)}
+.k svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.k.fn{font-size:15px;color:var(--mute)}
+</style>
+  <div class="dock"><div class="din">
+    <div class="coderow">
+      <div class="cl"><span id="miniLock"></span><span>הקוד<small id="codeSub">3 ספרות שונות</small></span></div>
+      <div class="slots" id="slots" dir="ltr"></div>
+    </div>
+    <div class="keys" id="keys" dir="ltr"></div>
+  </div></div>
+</section>
+
+<style>
+.sheet{position:fixed;inset:0;background:rgba(8,10,24,.5);display:flex;align-items:flex-end;justify-content:center;z-index:10;transition:opacity .3s}
+.sheet.off{opacity:0;pointer-events:none}
+.sc{background:var(--bg);width:100%;max-width:520px;border-radius:28px 28px 0 0;padding:26px 22px calc(env(safe-area-inset-bottom,0px) + 22px);transition:transform .45s cubic-bezier(.2,.9,.2,1);text-align:center}
+.sheet.off .sc{transform:translateY(100%)}
+.sc h2{font-size:30px;line-height:1.1;margin:8px 0 6px;font-weight:700}
+.wl{width:120px;margin:0 auto}
+.wl svg{width:100%;height:auto;display:block;overflow:visible}
+.shk{transition:transform .7s cubic-bezier(.3,1.6,.5,1) .25s}
+.open .shk{transform:translateY(-15px)}
+.wst{display:flex;justify-content:center;gap:8px;margin:8px 0 4px}
+.wst svg{width:38px;height:38px;fill:var(--card2);transition:fill .2s,transform .3s}
+.wst svg.on{fill:var(--gold);animation:star .5s both}
+@keyframes star{0%{transform:scale(.3) rotate(-30deg)}70%{transform:scale(1.18)}100%{transform:none}}
+.sc p{color:var(--mute);margin:0 0 20px;font-variant-numeric:tabular-nums}
+.pri{display:block;width:100%;height:54px;border-radius:16px;background:var(--blue);color:#fff;font-weight:600;font-size:17px;margin-bottom:8px;transition:transform .12s}
+.pri:active{transform:scale(.98)}
+.sec{display:block;width:100%;height:50px;border-radius:16px;font-weight:500;color:var(--mute)}
+.help{text-align:start}
+.help h2{text-align:center}
+.help ol{padding:0;margin:14px 0 20px;list-style:none;display:grid;gap:12px}
+.help li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;font-size:15.5px;line-height:1.4}
+.help .ic{width:44px;height:44px;border-radius:14px;background:var(--card);display:grid;place-items:center;font-weight:600}
+.help .ic .dots{margin:0}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translate(-50%,-10px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:14px;font-weight:500;font-size:15px;opacity:0;transition:opacity .2s,transform .25s;pointer-events:none;z-index:20;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+<div class="sheet off" id="win">
+  <div class="sc">
+    <div class="wl" id="winLock"></div>
+    <h2 id="winT">המנעול נפתח</h2>
+    <div class="wst" id="winStars"></div>
+    <p id="winStat"></p>
+    <button class="pri" id="nextBtn" data-act="next">לשלב הבא</button>
+    <button class="sec" data-act="home">לכל השלבים</button>
+  </div>
+</div>
+<div class="sheet off" id="helpS" data-act="closehelp">
+  <div class="sc help">
+    <h2>איך משחקים</h2>
+    <ol>
+      <li><span class="ic" dir="ltr">682</span><span>כל שורה היא ניחוש של הקוד, והרמז לידה אומר כמה מהספרות שלו נמצאות בקוד.</span></li>
+      <li><span class="ic"><span class="dots"><u class="b"></u></span></span><span>נקודה מלאה: ספרה נכונה שנמצאת גם במקום הנכון.</span></li>
+      <li><span class="ic"><span class="dots"><u class="c"></u></span></span><span>טבעת: ספרה נכונה, אבל במקום אחר.</span></li>
+      <li><span class="ic">≠</span><span>בכל קוד הספרות שונות זו מזו, ואפס יכול להופיע ראשון.</span></li>
+      <li><span class="ic" style="color:var(--mute);text-decoration:line-through">7</span><span>הקשה על ספרה ברמז או במקלדת מסמנת אותה: פעם אחת "לא בקוד", פעמיים "בקוד", שלוש לניקוי.</span></li>
+      <li><span class="ic" style="color:var(--blue)">?</span><span>רמז חושף ספרה אחת במקומה, אבל עולה כוכב.</span></li>
+    </ol>
+    <button class="pri" data-act="closehelp">הבנתי</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+//ENGINE-START
+const rngOf=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const PC={};
+const perms=n=>{if(PC[n])return PC[n];const out=[],a=[];const rec=()=>{if(a.length===n){out.push(a.slice());return}for(let d=0;d<10;d++)if(!a.includes(d)){a.push(d);rec();a.pop()}};rec();return PC[n]=out};
+const fb=(g,s)=>{let b=0,c=0;for(let i=0;i<g.length;i++){if(g[i]===s[i])b++;else if(s.includes(g[i]))c++}return[b,c]};
+const fits=(p,cl)=>cl.every(k=>{const f=fb(k.g,p);return f[0]===k.b&&f[1]===k.c});
+const solCount=(n,cl)=>{let k=0;for(const p of perms(n))if(fits(p,cl)&&++k>1)break;return k};
+const TIERS=[
+ {name:'קל',sub:'3 ספרות',len:3,lo:.14,min:0,minC:4,maxC:6,zero:1},
+ {name:'בינוני',sub:'3 ספרות',len:3,lo:.06,min:2,minC:3,maxC:5,zero:0},
+ {name:'קשה',sub:'4 ספרות',len:4,lo:.08,min:1,minC:4,maxC:7,zero:0},
+ {name:'מומחה',sub:'4 ספרות',len:4,lo:.03,min:2,minC:4,maxC:7,zero:-1}
+];
+const CLASSIC={s:[0,4,2],clues:[{g:[6,8,2],b:1,c:0},{g:[6,1,4],b:0,c:1},{g:[2,0,6],b:0,c:2},{g:[7,3,8],b:0,c:0},{g:[8,7,0],b:0,c:1}]};
+const shuffle=(a,r)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function build(t,seed){
+ const n=t.len,r=rngOf(seed),all=perms(n),pick=a=>a[Math.floor(r()*a.length)];
+ let last=null;
+ for(let tr=0;tr<160;tr++){
+  const s=pick(all);let cand=all;const cl=[];
+  while(cand.length>1&&cl.length<10){
+   const ok=[];let best=null;
+   for(let i=0;i<40;i++){
+    const g=pick(all);if(g===s||cl.some(k=>k.g===g))continue;
+    const[b,c]=fb(g,s);if(t.zero<0&&b+c===0)continue;
+    const rem=cand.filter(p=>{const f=fb(g,p);return f[0]===b&&f[1]===c});
+    if(rem.length===cand.length)continue;
+    const o={g,b,c,rem},q=rem.length/cand.length;
+    if(q>=t.lo&&q<=.6)ok.push(o);
+    if(!best||rem.length<best.rem.length)best=o;
+   }
+   const o=ok.length?pick(ok):best;if(!o)break;
+   cl.push({g:o.g,b:o.b,c:o.c});cand=o.rem;
+  }
+  if(cand.length!==1)continue;
+  let fin=cl;
+  if(t.min){
+   let keep=cl.slice();const gone=[];
+   for(const k of shuffle(cl,r)){const tt=keep.filter(x=>x!==k);if(solCount(n,tt)===1){keep=tt;gone.push(k)}}
+   if(t.min===1&&gone.length)keep.push(gone[0]);
+   fin=keep;
+  }
+  if(t.zero>0&&!fin.some(k=>k.b+k.c===0))continue;
+  last={s,clues:shuffle(fin,r)};
+  if(fin.length>=t.minC&&fin.length<=t.maxC)return last;
+ }
+ return last;
+}
+const tierOf=lv=>TIERS[Math.min(3,Math.floor((lv-1)/10))];
+const levelData=lv=>lv===1?CLASSIC:build(tierOf(lv),lv*9973+17);
+//ENGINE-END
+
+const $=id=>document.getElementById(id);
+const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>';
+const LOCKI='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const TOTAL=40;
+const KEY='lockpuzzle.v1';
+let save={done:{},cur:1};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s.done==='object')save={done:s.done,cur:s.cur||1}}catch(e){}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+
+function lockSVG(k,digits,cls){
+ const w=k?Math.max(100,k*24+(k-1)*6+28):100,x0=(120-w)/2,ww=k===4?22:24,gap=6,tw=k*ww+(k-1)*gap,sx=60-tw/2;
+ let win='';
+ if(k){for(let i=0;i<k;i++)win+=`<rect x="${sx+i*(ww+gap)}" y="88" width="${ww}" height="34" rx="7" fill="#f7f8fc"/><text x="${sx+i*(ww+gap)+ww/2}" y="112" text-anchor="middle" font-family="Rubik,Arial" font-weight="600" font-size="19" fill="#10121f" class="wd">${digits?digits[i]:''}</text>`}
+ else win='<circle cx="60" cy="98" r="9" fill="#0d1a6e"/><path d="M56 100h8l-2 18h-4z" fill="#0d1a6e"/>';
+ return `<svg viewBox="-4 -6 128 166" class="${cls||''}" aria-hidden="true"><ellipse cx="60" cy="150" rx="46" ry="6" fill="rgba(0,0,30,.18)"/><g class="shk"><path d="M32 72V44a28 28 0 0 1 56 0v28" fill="none" stroke="url(#gSteel)" stroke-width="13" stroke-linecap="round"/></g><rect x="${x0}" y="62" width="${w}" height="84" rx="20" fill="url(#gBody)"/><path d="M${x0+w-26} 62h6a20 20 0 0 1 20 20v44a20 20 0 0 1-20 20h-6z" fill="rgba(0,0,40,.18)"/><path d="M${x0+14} 66h${w-28}" stroke="rgba(255,255,255,.4)" stroke-width="2" stroke-linecap="round"/>${win}</svg>`;
+}
+
+function clueText(b,c){
+ if(!b&&!c)return'אין מספרים נכונים';
+ const one=(k,f)=>k===1?`מספר אחד נכון${f}`:`${['','','שני','שלושה','ארבעה'][k]} מספרים נכונים${f}`;
+ const N=['','אחד','שניים','שלושה','ארבעה'];
+ if(b&&!c)return one(b,' ובמקום הנכון');
+ if(c&&!b)return one(c,', אך לא במקום');
+ return `${N[b]} ${b>1?'נכונים':'נכון'} ובמקום, ו${N[c]} ${c>1?'נכונים':'נכון'} אך לא במקום`;
+}
+const dots=(n,b,c)=>'<span class="dots" dir="ltr">'+Array.from({length:n},(_,i)=>`<u class="${i<b?'b':i<b+c?'c':''}"></u>`).join('')+'</span>';
+
+let G=null,view='home';
+
+function renderHome(){
+ const next=firstOpen();
+ $('contBtn').textContent=next>TOTAL?'כל השלבים הושלמו':`${Object.keys(save.done).length?'המשך':'התחל'} · שלב ${next}`;
+ const tot=Object.values(save.done).reduce((a,b)=>a+b,0);
+ $('totStars').textContent=`${tot} / ${TOTAL*3}`;
+ $('levels').innerHTML=TIERS.map((t,ti)=>{
+  const ids=Array.from({length:10},(_,i)=>ti*10+i+1);
+  const solved=ids.filter(i=>save.done[i]).length;
+  return `<div class="tier"><div class="th"><h2>${t.name}<small>${t.sub}</small></h2><span>${solved}/10</span></div><div class="grid">${ids.map(i=>{
+   const st=save.done[i]||0,open=i===1||save.done[i-1]||st;
+   if(!open)return `<button class="cell lock" aria-label="שלב ${i} נעול" disabled>${LOCKI}</button>`;
+   const cls=st?'done':i===next?'now':'';
+   return `<button class="cell ${cls}" data-act="play" data-lv="${i}" aria-label="שלב ${i}">${i}<span class="st">${[1,2,3].map(k=>STAR.replace('<svg',`<svg class="${k<=st?'on':''}"`)).join('')}</span></button>`;
+  }).join('')}</div></div>`;
+ }).join('');
+}
+const firstOpen=()=>{for(let i=1;i<=TOTAL;i++)if(!save.done[i])return i;return TOTAL+1};
+
+function show(v){
+ view=v;
+ $('home').classList.toggle('off',v!=='home');
+ $('game').classList.toggle('off',v!=='game');
+ if(v==='home'){renderHome();$('win').classList.add('off')}
+}
+
+function startLevel(lv,restore){
+ const rnd=lv===0;
+ const seed=rnd?(restore&&restore.seed)||((Date.now()%1e9)|0):0;
+ const t=rnd?TIERS[3]:tierOf(lv);
+ const d=rnd?build(t,seed):levelData(lv);
+ const n=d.s.length;
+ G={lv,seed,t,n,s:d.s,clues:d.clues,entry:Array(n).fill(null),active:0,marks:{},hints:[],wrong:0,el:0,t0:Date.now(),solved:false};
+ if(restore&&restore.lv===lv){Object.assign(G,{entry:restore.entry,active:restore.active,marks:restore.marks,hints:restore.hints,wrong:restore.wrong,el:restore.el||0});G.t0=Date.now()-G.el}
+ document.documentElement.style.setProperty('--ts',n===3?'46px':'40px');
+ $('gLv').textContent=rnd?'אתגר אקראי':`שלב ${lv}`;
+ $('gTier').textContent=t.name;
+ $('codeSub').textContent=`${n} ספרות שונות`;
+ $('miniLock').innerHTML=lockSVG(0);
+ $('clues').innerHTML=G.clues.map((k,i)=>`<div class="clue" style="animation-delay:${i*45}ms"><div class="ct">${clueText(k.b,k.c)}${dots(n,k.b,k.c)}</div><div class="tiles" dir="ltr">${k.g.map(x=>`<button class="t" data-act="mark" data-d="${x}">${x}</button>`).join('')}</div></div>`).join('');
+ $('keys').innerHTML=[1,2,3,4,5].map(x=>`<button class="k" data-act="key" data-d="${x}">${x}</button>`).join('')+
+  '<button class="k fn" data-act="del" aria-label="מחיקה"><svg viewBox="0 0 24 24"><path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7z"/><path d="M12 9l5 6M17 9l-5 6"/></svg></button>'+
+  [6,7,8,9,0].map(x=>`<button class="k" data-act="key" data-d="${x}">${x}</button>`).join('')+
+  '<button class="k fn" data-act="clear">נקה</button>';
+ $('slots').className='slots';
+ paint();
+ show('game');
+ if(lv===1&&!save.seenHelp){save.seenHelp=1;store();setTimeout(()=>openHelp(),450)}
+}
+
+function paint(){
+ if(!G)return;
+ $('slots').innerHTML=G.entry.map((v,i)=>{
+  const h=G.hints.includes(i);
+  return `<button class="s ${v!==null?'f':''} ${h?'h':''} ${i===G.active&&!G.solved&&!h?'a':''}" data-act="slot" data-i="${i}" aria-label="ספרה ${i+1}">${v===null?'':v}</button>`;
+ }).join('');
+ document.querySelectorAll('[data-act=mark],[data-act=key]').forEach(b=>{const m=G.marks[b.dataset.d]||0;b.classList.toggle('m1',m===1);b.classList.toggle('m2',m===2)});
+ const left=G.n-1-G.hints.length;
+ $('hintN').textContent=left;
+ $('hintBtn').classList.toggle('dim',left<=0);
+}
+
+const nextFree=from=>{for(let k=0;k<G.n;k++){const i=(from+k)%G.n;if(G.entry[i]===null&&!G.hints.includes(i))return i}return -1};
+
+function press(d){
+ if(G.solved)return;
+ if(G.hints.includes(G.active)){const f=nextFree(0);if(f<0)return;G.active=f}
+ const dup=G.entry.indexOf(d);
+ if(dup>=0&&dup!==G.active){if(G.hints.includes(dup)){toast('הספרה הזו כבר חשופה');return}G.entry[dup]=null}
+ G.entry[G.active]=d;
+ const at=G.active;
+ const f=nextFree(G.active+1);
+ if(f>=0)G.active=f;
+ paint();
+ const el=$('slots').children[at];if(el)el.classList.add('pop');
+ if(G.entry.every(v=>v!==null))setTimeout(check,170);
+}
+
+function del(){
+ if(G.solved)return;
+ const i=G.active;
+ if(G.entry[i]!==null&&!G.hints.includes(i)){G.entry[i]=null}
+ else{for(let j=i-1;j>=0;j--)if(!G.hints.includes(j)){G.entry[j]=null;G.active=j;break}}
+ paint();
+}
+function clearAll(){if(G.solved)return;G.entry=G.entry.map((v,i)=>G.hints.includes(i)?v:null);G.active=Math.max(0,nextFree(0));paint()}
+
+function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+let tt;
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1500)}
+
+function check(){
+ if(!G||G.solved||G.entry.some(v=>v===null))return;
+ if(G.entry.every((v,i)=>v===G.s[i]))return win();
+ G.wrong++;buzz([40,40,40]);
+ const sl=$('slots');sl.classList.remove('bad');void sl.offsetWidth;sl.classList.add('bad');
+ toast(G.wrong===1?'לא נפתח. נסה שוב':`ניסיון ${G.wrong + 1}`);
+ setTimeout(()=>{sl.classList.remove('bad');G.entry=G.entry.map((v,i)=>G.hints.includes(i)?v:null);G.active=Math.max(0,nextFree(0));paint()},520);
+}
+
+function hint(){
+ if(G.solved)return;
+ if(G.hints.length>=G.n-1){toast('אין עוד רמזים בשלב הזה');return}
+ const opts=[];for(let i=0;i<G.n;i++)if(!G.hints.includes(i)&&G.entry[i]!==G.s[i])opts.push(i);
+ const pool=opts.length?opts:[...Array(G.n).keys()].filter(i=>!G.hints.includes(i));
+ const i=pool[Math.floor(Math.random()*pool.length)];
+ const d=G.s[i],dup=G.entry.indexOf(d);if(dup>=0)G.entry[dup]=null;
+ G.entry[i]=d;G.hints.push(i);
+ if(G.active===i||G.hints.includes(G.active)){const f=nextFree(0);G.active=f<0?0:f}
+ paint();buzz(15);
+ if(G.entry.every(v=>v!==null))setTimeout(check,300);
+}
+
+function win(){
+ G.solved=true;G.el=Date.now()-G.t0;buzz([20,60,30]);
+ paint();$('slots').classList.add('ok');
+ let st=3-G.hints.length-(G.wrong>=4?2:G.wrong>=2?1:0);st=Math.max(1,st);
+ if(G.lv){save.done[G.lv]=Math.max(save.done[G.lv]||0,st);store()}
+ const s=Math.round(G.el/1000);
+ $('winStat').textContent=`זמן ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} · ${G.wrong?`${G.wrong} ניסיונות שגויים`:'בניסיון הראשון'}${G.hints.length?` · ${G.hints.length} רמזים`:''}`;
+ $('winLock').innerHTML=lockSVG(G.n,G.s);
+ $('winStars').innerHTML=[1,2,3].map(k=>STAR).join('');
+ const last=G.lv===TOTAL;
+ $('winT').textContent=last?'סיימת את כל השלבים':'המנעול נפתח';
+ $('nextBtn').textContent=G.lv===0?'אתגר חדש':last?'אתגר אקראי':'לשלב הבא';
+ setTimeout(()=>{
+  $('win').classList.remove('off');
+  requestAnimationFrame(()=>$('winLock').classList.add('open'));
+  [...$('winStars').children].forEach((el,k)=>{if(k<st)setTimeout(()=>el.classList.add('on'),550+k*180)});
+ },650);
+}
+
+function openHelp(){$('helpS').classList.remove('off')}
+
+let armT;
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-act]');if(!b)return;
+ const a=b.dataset.act;
+ if(a==='closehelp'){if(b.id==='helpS'&&e.target!==b)return;$('helpS').classList.add('off');return}
+ if(a==='help')return openHelp();
+ if(a==='home'){$('winLock').classList.remove('open');if(G&&!G.solved)G.el=Date.now()-G.t0;return show('home')}
+ if(a==='cont'){const n=firstOpen();return startLevel(n>TOTAL?0:n)}
+ if(a==='play')return startLevel(+b.dataset.lv);
+ if(a==='random')return startLevel(0);
+ if(a==='reset'){
+  if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='להקיש שוב לאישור';clearTimeout(armT);armT=setTimeout(()=>{b.classList.remove('arm');b.textContent='איפוס התקדמות'},3000);return}
+  save={done:{},cur:1,seenHelp:1};store();b.classList.remove('arm');b.textContent='איפוס התקדמות';renderHome();toast('ההתקדמות אופסה');return;
+ }
+ if(a==='next'){$('win').classList.add('off');$('winLock').classList.remove('open');const n=G.lv===0||G.lv===TOTAL?0:G.lv+1;return setTimeout(()=>startLevel(n),200)}
+ if(!G)return;
+ if(a==='key')return press(+b.dataset.d);
+ if(a==='del')return del();
+ if(a==='clear')return clearAll();
+ if(a==='hint')return hint();
+ if(a==='slot'){const i=+b.dataset.i;if(G.solved||G.hints.includes(i))return;G.active=i;return paint()}
+ if(a==='mark'){const d=b.dataset.d;G.marks[d]=((G.marks[d]||0)+1)%3;buzz(8);return paint()}
+});
+let lpT,lpFired=false;
+document.addEventListener('contextmenu',e=>{if(e.target.closest('.k'))e.preventDefault()});
+document.addEventListener('keydown',e=>{
+ if(view!=='game'||!G)return;
+ if(/^[0-9]$/.test(e.key))press(+e.key);
+ else if(e.key==='Backspace')del();
+ else if(e.key==='ArrowLeft'){G.active=Math.min(G.n-1,G.active+1);paint()}
+ else if(e.key==='ArrowRight'){G.active=Math.max(0,G.active-1);paint()}
+});
+// long-press a keypad digit to cycle its mark
+document.addEventListener('pointerdown',e=>{const k=e.target.closest('[data-act=key]');if(!k||!G)return;lpFired=false;clearTimeout(lpT);lpT=setTimeout(()=>{lpFired=true;const d=k.dataset.d;G.marks[d]=((G.marks[d]||0)+1)%3;buzz(12);paint()},450)});
+['pointerup','pointercancel','pointerleave'].forEach(t=>document.addEventListener(t,()=>clearTimeout(lpT)));
+document.addEventListener('click',e=>{if(lpFired&&e.target.closest('[data-act=key]')){e.stopImmediatePropagation();lpFired=false}},true);
+
+// hero lock with rolling digits
+$('heroLock').innerHTML=lockSVG(3,['?','?','?']);
+const rollMq=window.matchMedia('(prefers-reduced-motion: reduce)');
+setInterval(()=>{if(view!=='home'||rollMq.matches)return;const w=document.querySelectorAll('#heroLock .wd');const i=Math.floor(Math.random()*w.length);if(w[i])w[i].textContent=Math.floor(Math.random()*10)},700);
+
+function start(data){
+ if(data&&data.view==='game'&&data.g&&typeof data.g.lv==='number'){startLevel(data.g.lv,data.g)}
+ else show('home');
+}
+window.claude?.hot?.snapshot?.(()=>({view,g:G&&!G.solved?{lv:G.lv,seed:G.seed,entry:G.entry,active:G.active,marks:G.marks,hints:G.hints,wrong:G.wrong,el:Date.now()-G.t0}:null}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
+</body>
+</html>
