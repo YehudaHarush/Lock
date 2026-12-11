@@ -5,6 +5,7 @@ so the real SQL functions run without touching the live project.
 """
 import json
 import os
+import time
 
 import psycopg
 
@@ -40,12 +41,17 @@ class Api:
 
     def __init__(self):
         self.offline = False
+        self.delay = 0      # seconds of fake network latency
+        self.calls = {}     # how many times each function was called
 
     def __call__(self, route):
         if self.offline:
             return route.abort()
         req = route.request
         fn = req.url.split('/rpc/')[1].split('?')[0]
+        self.calls[fn] = self.calls.get(fn, 0) + 1
+        if self.delay:
+            time.sleep(self.delay)
         args = json.loads(req.post_data or '{}')
         # The game must send the key on the apikey header only (publishable keys are not JWTs)
         if req.headers.get('apikey') != KEY or 'authorization' in req.headers:
