@@ -7,6 +7,8 @@ import os
 import subprocess
 import sys
 import time
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from playwright.sync_api import sync_playwright
 
@@ -18,11 +20,22 @@ import test_gameplay
 ROOT = os.path.dirname(common.HERE)
 
 
+def wait_past_midnight():
+    """The daily puzzle changes at midnight Israel time. If a run would cross it, wait it out."""
+    now = datetime.now(ZoneInfo('Asia/Jerusalem'))
+    nxt = (now + timedelta(days=1)).replace(hour=0, minute=0, second=20, microsecond=0)
+    left = (nxt - now).total_seconds()
+    if left < 300:
+        print(f'Waiting {int(left)}s for midnight in Israel so the daily puzzle stays the same during the run', flush=True)
+        time.sleep(left)
+
+
 def main():
     if subprocess.run(['node', os.path.join(common.HERE, 'engine.js')]).returncode != 0:
         print('\nEngine checks failed')
         return 1
 
+    wait_past_midnight()
     server = subprocess.Popen([sys.executable, '-m', 'http.server', '8765'], cwd=ROOT,
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(1)
