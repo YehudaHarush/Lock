@@ -1,1 +1,53 @@
-# Lock
+# Unlock the Lock 🔒 
+
+A minimal logic-puzzle game for mobile, in Hebrew. Each puzzle shows a few guesses at a secret code, with a clue for each one. Work out the code and open the lock.
+
+**Play:** `https://yehudaharush.github.io/Lock/`
+
+## Features
+
+- **40 levels** in four tiers: Easy and Medium (3-digit codes), then Hard and Expert (4-digit codes)
+- **Random challenge**: a new Expert puzzle every time
+- **Daily puzzle**: everyone gets the same puzzle each day, with a shared leaderboard
+- **Stars** from 1 to 3, based on hints used and wrong attempts. Replay any level to improve your score.
+- **Digit marking**: tap a digit to mark it as "not in the code" or "in the code"
+- **Installable PWA**: full screen, home-screen icon, works offline (the daily puzzle needs a connection)
+- Light and dark themes
+
+## How the puzzles are generated
+
+Puzzles are generated in the browser, and every one has exactly one solution:
+
+1. Pick a random secret code (all digits are different).
+2. Add random guesses one at a time, scoring each against the secret ("in place" or "wrong place").
+3. Brute-force check every possible code (720 or 5,040), and stop when only one fits all the clues.
+4. On harder tiers, remove any clue the puzzle can still be solved without.
+
+A seeded random generator makes this deterministic. The same level number, or the same date for the daily puzzle, always produces the same puzzle.
+
+## Daily puzzle backend (Supabase)
+
+`schema.sql` creates the following:
+
+- `daily_puzzles`: the answer for each day, locked with RLS and readable only by the functions below
+- `daily_runs`: one attempt per player per day, timed on the server
+- RPC functions: `daily_start`, `daily_check`, `daily_hint`, `daily_board`
+
+Guesses are checked on the server, and the server keeps the time. Score = time + 10 s per wrong guess + 30 s per hint.
+
+To set it up, run `schema.sql` once in the Supabase SQL Editor. The project URL and the publishable key are set at the top of the daily section in `index.html`.
+
+> The daily answers are pre-generated through 2028-12-10. If the puzzle generator changes, regenerate them so the server and the client still match.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `index.html` | The whole game (HTML, CSS, JS) |
+| `sw.js` | Service worker for offline play |
+| `manifest.webmanifest` | PWA manifest |
+| `icon-*.png`, `apple-touch-icon.png` | App icons |
+| `rubik-*.woff2` | Rubik font, self-hosted |
+| `schema.sql` | Supabase schema and daily answers |
+
+Built with plain HTML, CSS and JavaScript: no frameworks, no build step.
