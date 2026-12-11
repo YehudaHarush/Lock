@@ -2,7 +2,11 @@
 
 A minimal logic-puzzle game for mobile, in Hebrew. Each puzzle shows a few guesses at a secret code, with a clue for each one. Work out the code and open the lock.
 
-**Play:** `https://yehudaharush.github.io/Lock/`
+**Play:** https://yehudaharush.github.io/Lock/
+
+![Screens from the game: level map, a puzzle in progress, an unlocked lock, and the daily leaderboard](screenshots.jpg)
+
+<sub>Screenshots use sample progress and leaderboard data.</sub>
 
 ## Features
 
