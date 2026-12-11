@@ -137,5 +137,13 @@ def run(browser):
     pg.click('[data-act=instx]'); pg.reload(); pg.wait_for_timeout(400)
     ok('install card stays dismissed', visible and pg.evaluate("document.getElementById('instCard').hidden"))
 
+    # saved stars from before the reorder move with their puzzles
+    pg.evaluate("localStorage.setItem('lockpuzzle.v1',JSON.stringify({done:{'1':3,'11':2,'18':1},cur:1,seenHelp:1,prog:{},pid:'"+pid+"'}))")
+    pg.reload(); pg.wait_for_timeout(400)
+    d = saved(pg)['done']
+    ok('old stars moved to the new level numbers', d == {'1': 3, '12': 2, '11': 1} and saved(pg).get('lvv') == 2, d)
+    pg.reload(); pg.wait_for_timeout(300)
+    ok('stars are moved only once', saved(pg)['done'] == {'1': 3, '12': 2, '11': 1}, saved(pg)['done'])
+
     ok('no script errors (gameplay)', not errs, errs)
     ctx.close()

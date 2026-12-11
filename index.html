@@ -405,7 +405,29 @@ function build(t,seed){
  return last;
 }
 const tierOf=lv=>TIERS[Math.min(3,Math.floor((lv-1)/10))];
-const levelData=lv=>lv===1?CLASSIC:build(tierOf(lv),lv*9973+17);
+// Human-like difficulty: narrow each position's possible digits using one clue at a time,
+// then two clues together, then all clues at once (case analysis). Harder steps cost more.
+function grade(d){
+ const n=d.s.length,P=perms(n),D=Array.from({length:n},()=>new Set([0,1,2,3,4,5,6,7,8,9]));
+ const inDom=p=>p.every((x,i)=>D[i].has(x));
+ const prune=codes=>{let ch=false;for(let i=0;i<n;i++){const sup=new Set(codes.map(c=>c[i]));for(const v of [...D[i]])if(!sup.has(v)){D[i].delete(v);ch=true}}return ch};
+ let r1=0,r2=0,r3=0,guard=0;
+ while(!D.every(x=>x.size===1)&&guard++<50){
+  let ch=false;
+  for(const k of d.clues)if(prune(P.filter(p=>inDom(p)&&fits(p,[k])))){ch=true;r1++}
+  if(ch)continue;
+  for(let i=0;i<d.clues.length&&!ch;i++)for(let j=i+1;j<d.clues.length&&!ch;j++)if(prune(P.filter(p=>inDom(p)&&fits(p,[d.clues[i],d.clues[j]])))){ch=true;r2++}
+  if(ch)continue;
+  prune(P.filter(p=>inDom(p)&&fits(p,d.clues)));r3++;
+ }
+ return {r1,r2,r3,score:r1+4*r2+20*r3};
+}
+// Puzzle source for each level slot, sorted easiest to hardest by grade() within each tier.
+// tests/engine.js checks this still matches grade(); recompute it if the generator changes.
+const ORDER=[[1,3,7,8,9,5,6,2,4,10],[18,11,13,16,12,15,14,17,19,20],[24,23,22,25,27,21,30,26,28,29],[31,34,35,37,38,36,33,32,39,40]];
+const sourceOf=lv=>ORDER[Math.floor((lv-1)/10)][(lv-1)%10];
+const rawLevel=src=>src===1?CLASSIC:build(tierOf(src),src*9973+17);
+const levelData=lv=>rawLevel(sourceOf(lv));
 //ENGINE-END
 
 const $=id=>document.getElementById(id);
@@ -416,6 +438,11 @@ const KEY='lockpuzzle.v1';
 let save={done:{},cur:1,prog:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s.done==='object')save=Object.assign(save,s,{prog:s.prog||{}})}catch(e){}
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+if((save.lvv||1)<2){ // levels were reordered by difficulty: move each level's stars to its puzzle's new number
+ const map={};ORDER.forEach((row,t)=>row.forEach((src,i)=>map[src]=t*10+i+1));
+ const mv=o=>{const r={};for(const k in o){if(/^\d+$/.test(k)&&map[k])r[map[k]]=o[k];else r[k]=o[k]}return r};
+ save.done=mv(save.done||{});save.prog=mv(save.prog||{});save.lvv=2;store();
+}
 
 function lockSVG(k,digits,cls){
  const w=k?Math.max(100,k*24+(k-1)*6+28):100,x0=(120-w)/2,ww=k===4?22:24,gap=6,tw=k*ww+(k-1)*gap,sx=60-tw/2;
@@ -621,7 +648,7 @@ document.addEventListener('click',e=>{
  if(a==='random')return startLevel(0);
  if(a==='reset'){
   if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='להקיש שוב לאישור';clearTimeout(armT);armT=setTimeout(()=>{b.classList.remove('arm');b.textContent='איפוס התקדמות'},3000);return}
-  save={done:{},cur:1,seenHelp:1,prog:{},pid:save.pid,nick:save.nick,daily:save.daily};store();b.classList.remove('arm');b.textContent='איפוס התקדמות';renderHome();toast('ההתקדמות אופסה');return;
+  save={done:{},cur:1,seenHelp:1,prog:{},lvv:2,pid:save.pid,nick:save.nick,daily:save.daily};store();b.classList.remove('arm');b.textContent='איפוס התקדמות';renderHome();toast('ההתקדמות אופסה');return;
  }
  if(a==='next'){$('win').classList.add('off');$('winLock').classList.remove('open');const n=G.lv===0||G.lv===TOTAL?0:G.lv+1;return setTimeout(()=>startLevel(n),200)}
  if(!G)return;
