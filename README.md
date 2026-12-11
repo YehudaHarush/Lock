@@ -1,4 +1,4 @@
-# Unlock the Lock 🔒 (פתח את המנעול)
+# Unlock the Lock 🔒
 
 A minimal logic-puzzle game for mobile, in Hebrew. Each puzzle shows a few guesses at a secret code, with a clue for each one. Work out the code and open the lock.
 
