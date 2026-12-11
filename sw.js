@@ -1,4 +1,4 @@
-const CACHE = 'lock-v11';
+const CACHE = 'lock-v12';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'rubik-hebrew.woff2', 'rubik-latin.woff2', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

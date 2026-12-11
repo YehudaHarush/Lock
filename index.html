@@ -95,6 +95,7 @@ body.ingame .sbar{background:light-dark(var(--hero),var(--bg))}
 .ghost{height:52px;border-radius:16px;background:var(--card);font-weight:500;font-size:16px}
 .reset{display:block;margin:22px auto 0;color:var(--mute);font-size:14px;height:44px;padding:0 12px}
 .reset.arm{color:var(--red);font-weight:600}
+.ver{text-align:center;color:var(--mute);font-size:13px;margin:4px 0 0;opacity:.8}
 </style>
 <style>
 .inst{max-width:560px;margin:20px auto 0;padding:0 max(20px,env(safe-area-inset-right,0px)) 0 max(20px,env(safe-area-inset-left,0px))}
@@ -144,6 +145,7 @@ body.ingame .sbar{background:light-dark(var(--hero),var(--bg))}
       <button class="ghost" data-act="help">איך משחקים</button>
     </div>
     <button class="reset" id="resetBtn" data-act="reset">איפוס התקדמות</button>
+    <p class="ver" id="ver"></p>
   </div>
 </section>
 
@@ -433,6 +435,8 @@ const levelData=lv=>rawLevel(sourceOf(lv));
 const $=id=>document.getElementById(id);
 const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>';
 const LOCKI='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+// Bump together with CACHE in sw.js on every release (a test checks they match)
+const VERSION=12;
 const TOTAL=40;
 const KEY='lockpuzzle.v1';
 let save={done:{},cur:1,prog:{}};
@@ -687,6 +691,7 @@ const PROD=location.hostname==='yehudaharush.github.io';
 const SB_TEST=null; // optional test project: {url:'https://xxxx.supabase.co',key:'sb_publishable_...'}
 const SB=!PROD&&SB_TEST?SB_TEST.url:'https://szrndjlfebetbhunbxdp.supabase.co';
 const SBK=!PROD&&SB_TEST?SB_TEST.key:'sb_publishable_u5MFLaetJ2O5FT3l3DbnRA_AkJYGssZ';
+$('ver').textContent=`גרסה ${VERSION}${PROD?'':' · בדיקה'}`;
 if(!PROD){const t=document.createElement('div');t.className='envtag';t.textContent=SB_TEST?'גרסת בדיקה':'גרסת בדיקה · טבלה אמיתית';document.body.appendChild(t)}
 async function rpc(fn,args){
  const r=await fetch(`${SB}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json'},body:JSON.stringify(args)});
