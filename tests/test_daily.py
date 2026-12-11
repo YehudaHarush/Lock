@@ -53,7 +53,14 @@ def run(browser):
     pa.reload(); pa.wait_for_timeout(700)
     ok('"continue" survives a reload (same player)', pa.text_content('#dailyGo') == 'המשך'
        and pa.evaluate("JSON.parse(localStorage.getItem('lockpuzzle.v1')).pid") == pid_a)
-    pa.click('.dc'); pa.wait_for_timeout(1200)
+    # slow network: repeated taps must not open the puzzle twice
+    api.delay = 1.5; api.calls.clear()
+    pa.evaluate("window.__busy=false;new MutationObserver(()=>{if(document.querySelector('.dc').classList.contains('busy'))window.__busy=true}).observe(document.querySelector('.dc'),{attributes:true})")
+    pa.evaluate("const c=document.querySelector('.dc');c.click();c.click();c.click()")
+    pa.wait_for_timeout(2600); api.delay = 0
+    ok('loading spinner shows while opening', pa.evaluate("window.__busy"))
+    ok('repeated taps send one request', api.calls.get('daily_start') == 1, api.calls)
+    ok('spinner gone once open', not pa.evaluate("document.querySelector('.dc').classList.contains('busy')"))
     ok('"continue" skips the ready screen', 'off' in pa.get_attribute('#readyS', 'class') and pa.text_content('#gLv') == 'חידה יומית')
     ok('hint restored after reload', slots(pa) == secret[r['hints'][0]], slots(pa))
     ok('server clock still running', pa.text_content('#gClock') >= '0:03', pa.text_content('#gClock'))

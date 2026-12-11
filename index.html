@@ -123,11 +123,14 @@ body.ingame .sbar{background:light-dark(var(--hero),var(--bg))}
 .dc b.dct{display:block;font-size:18px;font-weight:600}
 .dc small.dcs{display:block;font-size:13.5px;opacity:.75;line-height:1.35;margin-top:2px}
 .go2{height:40px;padding:0 18px;border-radius:12px;background:var(--gold);color:#10121f;font-weight:600;display:grid;place-items:center;font-size:15px}
-.go2.busy{opacity:.55}
+.dc.busy{cursor:progress}
+.dc.busy .go2{color:transparent;position:relative}
+.dc.busy .go2::after{content:"";position:absolute;inset:0;margin:auto;width:18px;height:18px;border-radius:50%;border:2.5px solid #10121f;border-right-color:transparent;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 .dlb{display:block;margin:6px auto 0;height:40px;padding:0 14px;color:var(--mute);font-size:14px;font-weight:500}
 </style>
   <div class="daily">
-    <button class="dc" data-act="daily">
+    <button class="dc" id="dailyCard" data-act="daily">
       <span class="dcal"><small id="dMon">דצמ׳</small><b id="dDay">11</b></span>
       <span><b class="dct">החידה היומית</b><small class="dcs" id="dSub">חידה חדשה כל יום. מי יפתח הכי מהר?</small></span>
       <span class="go2" id="dailyGo">שחק</span>
@@ -669,16 +672,19 @@ const fmt=ms=>{const t=Math.max(0,Math.floor(ms/1000));return `${Math.floor(t/60
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const NET='אין חיבור לשרת. בדקו אינטרנט ונסו שוב';
 function applyHints(hs){for(const h of hs){if(G.hints.includes(h.i))continue;const dup=G.entry.indexOf(h.d);if(dup>=0&&dup!==h.i)G.entry[dup]=null;G.entry[h.i]=h.d;G.hints.push(h.i)}}
+let dailyBusy=false;
 async function openDaily(go){
+ if(dailyBusy)return;
  if(!save.nick){askNick('ready');return}
  if(!go&&!(save.daily&&save.daily.day===ilToday())){$('readyS').classList.remove('off');return}
- const btn=$('dailyGo');btn.classList.add('busy');
+ if(dailyBusy)return;
+ dailyBusy=true;$('dailyCard').classList.add('busy');
  try{
   const st=await rpc('daily_start',{p_player:save.pid,p_name:save.nick});
   if(st.finished){save.daily=st;store();renderDaily();openBoard();}
   else{save.daily=Object.assign({},st,{at:Date.now()});store();startLevel(-1,null,st)}
  }catch(err){const m=String(err.message);if(m.includes('name taken')){askNick('go','הכינוי הזה כבר תפוס היום. בחרו אחר');return}toast(m.includes('no puzzle')?'אין חידה להיום':NET)}
- finally{btn.classList.remove('busy')}
+ finally{dailyBusy=false;$('dailyCard').classList.remove('busy')}
 }
 let nickNext=null;
 function askNick(next,msg){
