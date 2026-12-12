@@ -834,6 +834,10 @@ async function openProfile(){
  try{
   const p=await rpc('player_profile',{p_player:save.pid});
   if(p.nickname&&p.nickname!==save.nick){save.nick=p.nickname;store();renderHome()}
+  else if(!p.nickname&&save.nick){ // the server lost the name (player deleted there): claim it back, or ask for a new one
+   try{const r=await rpc('player_rename',{p_player:save.pid,p_name:save.nick});p.stats=r.stats}
+   catch(e){if(String(e.message).includes('name taken')){delete save.nick;store();renderHome()}}
+  }
   if(p.exists)save.reg=1;
   if(!p.has_code&&save.code){delete save.code;store();renderCode()}
   $('pName').textContent=save.nick||'בלי כינוי';$('pAv').textContent=(save.nick||'?').trim().charAt(0)||'?';

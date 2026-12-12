@@ -137,6 +137,16 @@ def run(browser):
     ok('stars do not come back after reset', saved(pa)['done'] == {}, saved(pa)['done'])
     ok('reset keeps the name and code', bool(saved(pa).get('nick')) and bool(saved(pa).get('code')), (saved(pa).get('nick'), saved(pa).get('code')))
 
+    # ---------- deleted on the server, still on the device ----------
+    with db() as c:
+        c.execute("delete from players where player_id=%s", (pid,))
+    pa.reload(); pa.wait_for_timeout(1500)
+    p = player(pid)
+    ok('device backs itself up again after a server delete', p is not None and p['progress']['done'] == {}, p)
+    pa.click('#pfBtn'); pa.wait_for_timeout(1200)
+    ok('opening the profile restores the name on the server', player(pid)['nickname'] == saved(pa).get('nick'), (player(pid)['nickname'], saved(pa).get('nick')))
+    pa.click('#pClose'); pa.wait_for_timeout(300)
+
     # ---------- deleting a player removes their runs (foreign key, on delete cascade) ----------
     with db() as c:
         before = c.execute("select count(*) from daily_runs where player_id='aaaaaaaa-1111-4000-8000-000000000001'").fetchone()[0]
