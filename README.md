@@ -16,6 +16,7 @@ A minimal logic-puzzle game for mobile, in Hebrew. Each puzzle shows a few guess
 - **One hint per level**: it rules out a digit that isn't in the code, for good (it can't be undone, even by resetting the level)
 - **Stars** from 1 to 3, based on the hint and wrong attempts. Replay any level to improve your score.
 - **Digit marking**: tap a digit to mark it as "not in the code" or "in the code"
+- **Profile**: a nickname that is yours alone, daily stats (solved, wins, streaks, times), and a recovery code to move your progress to another device
 - **Installable PWA**: full screen, home-screen icon, works offline (the daily puzzle needs a connection)
 - Light and dark themes
 
@@ -36,8 +37,9 @@ A seeded random generator makes this deterministic, so a given level number alwa
 
 - `daily_puzzles`: each day's clues and answer, locked with RLS and readable only by the functions below
 - `daily_runs`: one attempt per player per day, timed on the server, with nicknames unique per day
+- `players`: one row per player: nickname (unique), saved stars, and a hash of the recovery code
 - `daily_settings`: the current rules (hints allowed, hint and wrong-guess penalties), one row you can update
-- RPC functions: `daily_start`, `daily_check`, `daily_hint`, `daily_board`, `daily_rules`
+- RPC functions: `daily_start`, `daily_check`, `daily_hint`, `daily_board`, `daily_rules`, `player_profile`, `player_rename`, `player_code`, `player_restore`, `progress_save`, `progress_reset`
 
 The clues are sent only once the timer starts. Guesses are checked on the server, and the server keeps the time. Score = time + penalties. Each run keeps the rules it started with, so changing the rules never changes older days. Current rules: one hint (+30 s), +20 s per wrong guess.
 

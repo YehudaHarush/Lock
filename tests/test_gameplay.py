@@ -1,10 +1,10 @@
 """Regular levels: input, marks, hints, stars, unlocking, saving, reset."""
-from common import BASE, answers, key, ok, saved, slots
+from common import BASE, answers, key, ok, saved, slots, new_context, API
 
 
 def run(browser):
     ANS = answers()
-    ctx = browser.new_context(viewport={'width': 390, 'height': 844})
+    ctx = new_context(browser, viewport={'width': 390, 'height': 844})
     pg = ctx.new_page()
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))

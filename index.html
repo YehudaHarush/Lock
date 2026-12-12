@@ -57,6 +57,9 @@ body.ingame .sbar{background:light-dark(var(--hero),var(--bg))}
 .cta:active{transform:scale(.97)}
 .tot{display:flex;align-items:center;gap:6px;font-weight:500;background:rgba(255,255,255,.14);height:52px;padding:0 16px;border-radius:16px}
 .tot svg{width:18px;height:18px;fill:var(--gold)}
+.pfb{color:#fff;font:inherit;font-weight:500;cursor:pointer;max-width:12em}
+.pfb svg{fill:none!important;stroke:#fff;stroke-width:2;stroke-linecap:round}
+.pfb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 <section id="home" class="scr">
   <div class="hero">
@@ -69,6 +72,7 @@ body.ingame .sbar{background:light-dark(var(--hero),var(--bg))}
       <div class="hbtns">
         <button class="cta" id="contBtn" data-act="cont">המשך · שלב 1</button>
         <div class="tot"><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg><span id="totStars" dir="ltr">0 / 120</span></div>
+        <button class="tot pfb" id="pfBtn" data-act="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c1.2-3.8 4.2-5.6 7.5-5.6s6.3 1.8 7.5 5.6"/></svg><span id="pfName">פרופיל</span></button>
       </div>
     </div>
   </div>
@@ -346,6 +350,50 @@ body.ingame .sbar{background:light-dark(var(--hero),var(--bg))}
     <button class="sec" data-act="closeready">לא עכשיו</button>
   </div>
 </div>
+<style>
+.prof{text-align:start}
+.phd{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+.av{width:56px;height:56px;border-radius:18px;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:26px;font-weight:700;flex:none}
+.phd h2{margin:0;font-size:26px;text-align:start}
+.lnk{color:var(--blue);font-weight:500;font-size:15px;padding:4px 0;min-height:32px}
+.pmsg{color:var(--mute);font-size:14px;margin:4px 0 10px!important;min-height:1em}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 18px}
+.stat{background:var(--card);border-radius:16px;padding:12px 8px;text-align:center}
+.stat b{display:block;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
+.stat small{display:block;font-size:12.5px;color:var(--mute);margin-top:2px}
+.bk{border-top:1px solid var(--line);padding-top:14px;margin-bottom:14px}
+.bk h3{margin:0 0 4px;font-size:17px}
+.bk p{margin:0 0 12px!important;font-size:14px}
+.code{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:10px 12px;margin-bottom:8px}
+.code b{flex:1;font:700 24px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;text-align:center;-webkit-user-select:text;user-select:text}
+.code button{height:40px;padding:0 14px;border-radius:12px;background:var(--blue);color:#fff;font-weight:600;font-size:14px}
+.prof .sec{height:44px}
+.out{display:block;width:100%;height:50px;border-radius:16px;box-shadow:inset 0 0 0 2px var(--blue);color:var(--blue);font-weight:600;font-size:16px;margin-bottom:4px}
+#restIn{direction:ltr;text-transform:uppercase;letter-spacing:.1em;font-family:ui-monospace,Menlo,Consolas,monospace}
+</style>
+<div class="sheet off" id="profS" data-act="closeprof">
+  <div class="sc prof">
+    <div class="phd"><span class="av" id="pAv">?</span><div><h2 id="pName">פרופיל</h2><button class="lnk" data-act="editnick">שינוי כינוי</button></div></div>
+    <p class="pmsg" id="pMsg"></p>
+    <div class="stats" id="pStats"></div>
+    <div class="bk">
+      <h3>גיבוי ושחזור</h3>
+      <p>הכוכבים נשמרים גם בשרת. עם קוד השחזור אפשר להחזיר את הכינוי וההתקדמות בכל מכשיר. אל תשתפו אותו.</p>
+      <div id="pCode"></div>
+      <button class="sec" data-act="restore">יש לי קוד שחזור</button>
+    </div>
+    <button class="pri" id="pClose" data-act="closeprof">סגירה</button>
+  </div>
+</div>
+<div class="sheet off" id="restS" data-act="closerest">
+  <div class="sc nick">
+    <h2>שחזור עם קוד</h2>
+    <p>הכינוי וההתקדמות של הקוד יעברו למכשיר הזה. כוכבים שכבר יש כאן יישמרו.</p>
+    <input id="restIn" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" placeholder="XXXX-XXXX" aria-label="קוד שחזור">
+    <button class="pri" id="restGo" data-act="dorestore">שחזור</button>
+    <button class="sec" data-act="closerest">ביטול</button>
+  </div>
+</div>
 <div class="sheet off" id="resetS" data-act="closereset">
   <div class="sc nick">
     <h2>לאפס את ההתקדמות?</h2>
@@ -451,8 +499,8 @@ const $=id=>document.getElementById(id);
 const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>';
 const LOCKI='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 // major.minor.patch: bump with CACHE in sw.js on every release (a test checks they match).
-// 1.0.0 launch · 1.1.0 colored clues, iPhone top bar, daily spinner · 1.2.0 levels by difficulty, version number · 1.3.0 one permanent hint that rules out a digit
-const VERSION='1.3.0';
+// 1.0.0 launch · 1.1.0 colored clues, iPhone top bar, daily spinner · 1.2.0 levels by difficulty, version number · 1.3.0 one permanent hint that rules out a digit · 1.4.0 players: profile, stats, recovery code
+const VERSION='1.4.0';
 const TOTAL=40;
 const KEY='lockpuzzle.v1';
 let save={done:{},cur:1,prog:{}};
@@ -485,6 +533,7 @@ const dots=(n,b,c)=>'<span class="dots" dir="ltr">'+Array.from({length:n},(_,i)=
 let G=null,view='home';
 
 function renderHome(){
+ $('pfName').textContent=save.nick||'פרופיל';
  renderDaily();refreshRank();
  const next=firstOpen();
  $('contBtn').textContent=next>TOTAL?'כל השלבים הושלמו':`${Object.keys(save.done).length?'המשך':'התחל'} · שלב ${next}`;
@@ -640,7 +689,7 @@ function win(res){
   return;
  }
  $('nextBtn').dataset.act='next';
- if(G.lv>0){save.done[G.lv]=Math.max(save.done[G.lv]||0,st);if(save.prog)delete save.prog[G.lv];store()}
+ if(G.lv>0){save.done[G.lv]=Math.max(save.done[G.lv]||0,st);if(save.prog)delete save.prog[G.lv];store();syncProgress()}
  const s=Math.round(G.el/1000);
  $('winStat').textContent=`זמן ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} · ${G.wrong?(G.wrong===1?'ניסיון שגוי אחד':`${G.wrong} ניסיונות שגויים`):'בניסיון הראשון'}${used()?(used()===1?' · רמז אחד':` · ${used()} רמזים`):''}`;
  $('winLock').innerHTML=lockSVG(G.n,G.s);
@@ -663,7 +712,7 @@ const RESET_WORD='איפוס';
 const resetOk=()=>$('resetIn').value.trim()===RESET_WORD;
 function doReset(){
  if(!resetOk())return;
- save={done:{},cur:1,seenHelp:1,prog:{},lvv:2,pid:save.pid,nick:save.nick,daily:save.daily};store();
+ save={done:{},cur:1,seenHelp:1,prog:{},lvv:2,pid:save.pid,nick:save.nick,daily:save.daily,code:save.code,reg:save.reg,pendingReset:1};store();syncProgress(true);
  $('resetS').classList.add('off');$('resetIn').blur();renderHome();toast('ההתקדמות אופסה');
 }
 document.addEventListener('input',e=>{if(e.target.id==='resetIn')$('resetGo').disabled=!resetOk()});
@@ -675,15 +724,20 @@ document.addEventListener('click',e=>{
  if(a==='daily')return openDaily();
  if(a==='board'){$('win').classList.add('off');return openBoard()}
  if(a==='savenick')return saveNick();
- if(a==='editnick'){$('boardS').classList.add('off');return askNick('edit')}
+ if(a==='editnick'){$('boardS').classList.add('off');$('profS').classList.add('off');return askNick('edit')}
  if(a==='godaily'){$('readyS').classList.add('off');return openDaily(true)}
- if(a==='closenick'||a==='closeboard'||a==='closeready'||a==='closereset'){const sh=b.closest('.sheet');if(b.classList.contains('sheet')&&e.target!==b)return;sh.classList.add('off');return}
+ if(a==='closenick'||a==='closeboard'||a==='closeready'||a==='closereset'||a==='closeprof'||a==='closerest'){const sh=b.closest('.sheet');if(b.classList.contains('sheet')&&e.target!==b)return;sh.classList.add('off');return}
  if(a==='home'){$('winLock').classList.remove('open');if(G&&!G.solved){G.el=Date.now()-G.t0;persist()}return show('home')}
  if(a==='cont'){const n=firstOpen();return startLevel(n>TOTAL?0:n)}
  if(a==='play')return startLevel(+b.dataset.lv);
  if(a==='random')return startLevel(0);
  if(a==='reset'){$('resetIn').value='';$('resetGo').disabled=true;$('resetS').classList.remove('off');setTimeout(()=>$('resetIn').focus(),350);return}
  if(a==='doreset')return doReset();
+ if(a==='profile')return openProfile();
+ if(a==='newcode')return makeCode();
+ if(a==='copycode'){navigator.clipboard?.writeText(save.code).then(()=>toast('הקוד הועתק'),()=>toast('סמנו את הקוד והעתיקו'));return}
+ if(a==='restore'){$('restIn').value='';$('restS').classList.remove('off');setTimeout(()=>$('restIn').focus(),350);return}
+ if(a==='dorestore')return doRestore();
  if(a==='next'){$('win').classList.add('off');$('winLock').classList.remove('open');const n=G.lv===0||G.lv===TOTAL?0:G.lv+1;return setTimeout(()=>startLevel(n),200)}
  if(!G)return;
  if(a==='key')return press(+b.dataset.d);
@@ -705,6 +759,7 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest('.k'))e.preventD
 document.addEventListener('keydown',e=>{
  if(e.key==='Enter'&&document.activeElement&&document.activeElement.id==='nickIn'){saveNick();return}
  if(e.key==='Enter'&&document.activeElement&&document.activeElement.id==='resetIn'){doReset();return}
+ if(e.key==='Enter'&&document.activeElement&&document.activeElement.id==='restIn'){doRestore();return}
  if(view!=='game'||!G)return;
  if(/^[0-9]$/.test(e.key))press(+e.key);
  else if(e.key==='Backspace')del();
@@ -731,10 +786,79 @@ async function rpc(fn,args){
 const uuid=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
 if(!save.pid){save.pid=uuid();store()}
 const ilToday=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-const fmt=ms=>{const t=Math.max(0,Math.floor(ms/1000));return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`};
+const fmt=ms=>{const t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t/60)%60,ss=String(t%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${ss}`:`${m}:${ss}`};
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const NET='אין חיבור לשרת. בדקו אינטרנט ונסו שוב';
 function applyHints(hs){for(const h of hs){if(G.hints.includes(h.i))continue;const dup=G.entry.indexOf(h.d);if(dup>=0&&dup!==h.i)G.entry[dup]=null;G.entry[h.i]=h.d;G.hints.push(h.i)}}
+// ---- players: profile, stats, recovery code, progress sync ----
+const missingFn=m=>/does not exist|Could not find the function|PGRST202/.test(m);
+let syncT;
+function syncProgress(now){
+ clearTimeout(syncT);
+ syncT=setTimeout(async()=>{
+  if(!save.pid)return;
+  const has=Object.keys(save.done||{}).length>0;
+  if(!has&&!save.reg&&!save.pendingReset)return; // nothing to back up yet
+  try{
+   if(save.pendingReset){await rpc('progress_reset',{p_player:save.pid});delete save.pendingReset;store()}
+   const r=await rpc('progress_save',{p_player:save.pid,p_done:save.done||{}});
+   save.reg=1;let ch=false;
+   for(const k in r.done)if((save.done[k]||0)<r.done[k]){save.done[k]=r.done[k];ch=true}
+   store();if(ch&&view==='home')renderHome();
+  }catch(e){}
+ },now?0:1200);
+}
+function fmtCode(c){c=String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return c.length===8?c.slice(0,4)+'-'+c.slice(4):c}
+function renderCode(){
+ $('pCode').innerHTML=save.code
+  ?`<div class="code"><b dir="ltr" id="codeTxt"></b><button data-act="copycode">העתקה</button></div><button class="sec" data-act="newcode">קוד חדש (הישן יפסיק לעבוד)</button>`
+  :'<button class="out" data-act="newcode">יצירת קוד שחזור</button>';
+ if(save.code)$('codeTxt').textContent=save.code;
+}
+function renderStats(x){
+ const t=(v,l)=>`<div class="stat"><b>${esc(v)}</b><small>${l}</small></div>`;
+ const tm=ms=>ms==null?'—':fmt(ms);
+ $('pStats').innerHTML=[
+  t(x?`${x.solved}/${x.played}`:'—','חידות יומיות שפתרת'),
+  t(x?x.wins:'—','מקום ראשון'),
+  t(x?x.streak:'—','רצף ימים'),
+  t(x?x.best_streak:'—','רצף שיא'),
+  t(x?tm(x.avg_ms):'—','זמן ממוצע'),
+  t(x?tm(x.best_ms):'—','הזמן הכי טוב')].join('');
+}
+async function openProfile(){
+ $('pName').textContent=save.nick||'בלי כינוי';$('pAv').textContent=(save.nick||'?').trim().charAt(0)||'?';
+ $('pMsg').textContent='טוען…';renderStats(null);renderCode();
+ $('profS').classList.remove('off');
+ try{
+  const p=await rpc('player_profile',{p_player:save.pid});
+  if(p.nickname&&p.nickname!==save.nick){save.nick=p.nickname;store();renderHome()}
+  if(p.exists)save.reg=1;
+  if(!p.has_code&&save.code){delete save.code;store();renderCode()}
+  $('pName').textContent=save.nick||'בלי כינוי';$('pAv').textContent=(save.nick||'?').trim().charAt(0)||'?';
+  renderStats(p.stats);
+  $('pMsg').textContent=!save.nick?'בחרו כינוי כדי להופיע בטבלת החידה היומית':p.stats.played?'':'עוד לא שיחקת בחידה היומית';
+ }catch(err){$('pMsg').textContent=missingFn(String(err.message))?'הפרופיל יהיה זמין אחרי עדכון השרת':NET}
+}
+async function makeCode(){
+ try{const c=await rpc('player_code',{p_player:save.pid});save.code=fmtCode(c);save.reg=1;store();renderCode();syncProgress(true);toast('נוצר קוד שחזור. שמרו אותו')}
+ catch(err){toast(missingFn(String(err.message))?'הגיבוי יעבוד אחרי עדכון השרת':NET)}
+}
+async function doRestore(){
+ const code=fmtCode($('restIn').value);
+ if(code.length!==9){toast('הקוד צריך להיות 8 תווים');return}
+ $('restGo').disabled=true;
+ try{
+  const r=await rpc('player_restore',{p_code:code});
+  const done=Object.assign({},save.done);
+  for(const k in (r.progress&&r.progress.done)||{})done[k]=Math.max(done[k]||0,r.progress.done[k]);
+  const prog={};for(const k in save.prog||{})if(k[0]!=='d')prog[k]=save.prog[k]; // daily progress belonged to the old identity
+  save=Object.assign(save,{pid:r.player_id,nick:r.nickname||save.nick,code,reg:1,done,prog,daily:null});
+  store();$('restS').classList.add('off');$('profS').classList.add('off');
+  renderHome();syncProgress(true);toast(`שוחזר: ${r.nickname||'הפרופיל שלך'}`);
+ }catch(err){const m=String(err.message);toast(m.includes('bad code')?'הקוד לא נמצא':missingFn(m)?'השחזור יעבוד אחרי עדכון השרת':NET)}
+ finally{$('restGo').disabled=false}
+}
 let dailyBusy=false;
 function loadRules(){
  rpc('daily_rules',{}).then(r=>{
@@ -751,9 +875,10 @@ async function openDaily(go){
  dailyBusy=true;$('dailyCard').classList.add('busy');
  try{
   const st=await rpc('daily_start',{p_player:save.pid,p_name:save.nick});
+  if(st.nickname&&st.nickname!==save.nick){save.nick=st.nickname;renderHome()}save.reg=1;
   if(st.finished){save.daily=st;store();renderDaily();openBoard();}
   else{save.daily=Object.assign({},st,{at:Date.now()});store();startLevel(-1,null,st)}
- }catch(err){const m=String(err.message);if(m.includes('name taken')){askNick('go','הכינוי הזה כבר תפוס היום. בחרו אחר');return}toast(m.includes('no puzzle')?'אין חידה להיום':NET)}
+ }catch(err){const m=String(err.message);if(m.includes('name taken')||m.includes('need name')){askNick('go',m.includes('need name')?'בחרו כינוי לטבלת הדירוג':'הכינוי הזה כבר תפוס. בחרו אחר');return}toast(m.includes('no puzzle')?'אין חידה להיום':NET)}
  finally{dailyBusy=false;$('dailyCard').classList.remove('busy')}
 }
 let nickNext=null;
@@ -762,11 +887,16 @@ function askNick(next,msg){
  $('nickMsg').textContent=msg||'השם יופיע בטבלת הדירוג של החידה היומית';
  $('nickS').classList.remove('off');setTimeout(()=>$('nickIn').focus(),350);
 }
-function saveNick(){
- const v=$('nickIn').value.trim();
+async function saveNick(){
+ const v=$('nickIn').value.trim().slice(0,16);
  if(v.length<2){toast('לפחות 2 תווים');return}
- save.nick=v.slice(0,16);store();$('nickS').classList.add('off');
- if(nickNext==='go')openDaily(true);else if(nickNext==='ready')openDaily();else toast('הכינוי נשמר');
+ if(nickNext==='edit'){ // rename on the server: updates every leaderboard
+  try{const r=await rpc('player_rename',{p_player:save.pid,p_name:v});save.nick=r.nickname;save.reg=1;store();$('nickS').classList.add('off');renderHome();toast('הכינוי עודכן בכל הטבלאות')}
+  catch(err){const m=String(err.message);if(m.includes('name taken'))$('nickMsg').textContent='הכינוי הזה כבר תפוס. בחרו אחר';else toast(missingFn(m)?'שינוי כינוי יעבוד אחרי עדכון השרת':NET)}
+  return;
+ }
+ save.nick=v;store();$('nickS').classList.add('off');
+ if(nickNext==='go')openDaily(true);else if(nickNext==='ready')openDaily();
  nickNext=null;
 }
 async function checkDaily(){
@@ -866,6 +996,7 @@ const rollMq=window.matchMedia('(prefers-reduced-motion: reduce)');
 setInterval(()=>{if(view!=='home'||rollMq.matches)return;const w=document.querySelectorAll('#heroLock .wd');const i=Math.floor(Math.random()*w.length);if(w[i])w[i].textContent=Math.floor(Math.random()*10)},700);
 
 function start(data){
+ syncProgress(true);
  if(data&&data.view==='game'&&data.g&&typeof data.g.lv==='number'&&data.g.lv>=0){startLevel(data.g.lv,data.g)}
  else show('home');
 }

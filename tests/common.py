@@ -8,6 +8,7 @@ import os
 import time
 
 import psycopg
+from psycopg.types.json import Jsonb
 
 BASE = os.environ.get('BASE_URL', 'http://localhost:8765/')
 DSN = os.environ.get('DB_DSN', 'host=localhost dbname=postgres user=postgres password=postgres')
@@ -60,7 +61,8 @@ class Api:
             with db() as c:
                 c.execute('set role anon')
                 named = ','.join(f'{k}=>%s' for k in args)
-                res = c.execute(f'select public.{fn}({named})', list(args.values())).fetchone()[0]
+                vals = [Jsonb(v) if isinstance(v, (dict, list)) else v for v in args.values()]  # JSON bodies -> jsonb, like PostgREST
+                res = c.execute(f'select public.{fn}({named})', vals).fetchone()[0]
             route.fulfill(status=200, content_type='application/json', body=json.dumps(res))
         except Exception as e:  # mirror PostgREST's error shape
             route.fulfill(status=400, content_type='application/json',
@@ -81,3 +83,15 @@ def saved(pg):
 
 def failures():
     return [n for n, c in results if not c]
+
+
+API = Api()
+
+
+def new_context(browser, **kw):
+    """A browser context whose Supabase calls go to the local test database.
+    Nothing a test does can reach the real project."""
+    ctx = browser.new_context(**kw)
+    ctx.route('**/rest/v1/rpc/**', API)
+    ctx.route(lambda url: 'supabase.co' in url and '/rest/v1/rpc/' not in url, lambda r: r.abort())
+    return ctx
