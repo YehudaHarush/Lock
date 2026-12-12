@@ -10,13 +10,13 @@ A minimal logic-puzzle game for mobile, in Hebrew. Each puzzle shows a few guess
 
 ## Features
 
-- **40 levels** in four tiers: Easy and Medium (3-digit codes), then Hard and Expert (4-digit codes)
+- **40 levels** in four tiers: Easy and Medium (3-digit codes), then Hard and Expert (4-digit codes). Within each tier, levels get harder as you go.
 - **Random challenge**: a new Expert puzzle every time
 - **Daily puzzle**: everyone gets the same puzzle each day, with a shared leaderboard
 - **One hint per level**: it rules out a digit that isn't in the code, for good (it can't be undone, even by resetting the level)
 - **Stars** from 1 to 3, based on the hint and wrong attempts. Replay any level to improve your score.
-- **Digit marking**: tap a digit to mark it as "not in the code" or "in the code"
-- **Profile**: a nickname that is yours alone, daily stats (solved, wins, streaks, times), and a recovery code to move your progress to another device
+- **Digit marking**: tap a digit once to mark it as "not in the code", twice for "in the code"
+- **Profile** (top of the home screen): a nickname that is yours alone, daily stats (solved, wins, streaks, times), and a recovery code to move your progress to another device. Stars are saved on the server too.
 - **Installable PWA**: full screen, home-screen icon, works offline (the daily puzzle needs a connection)
 - Light and dark themes
 
@@ -29,11 +29,13 @@ Puzzles are generated in the browser, and every one has exactly one solution:
 3. Brute-force check every possible code (720 or 5,040), and stop when only one fits all the clues.
 4. On harder tiers, remove any clue the puzzle can still be solved without.
 
+To order levels within a tier, a grader solves each puzzle the way a person would: first what each clue rules out alone, then what pairs of clues rule out, and only then all clues together. Puzzles that need more of the later steps count as harder.
+
 A seeded random generator makes this deterministic, so a given level number always produces the same puzzle. Daily puzzles are generated ahead of time with secret random seeds and stored on the server, so they can't be reproduced from the public code.
 
 ## Daily puzzle backend (Supabase)
 
-`schema.sql` creates the following:
+`db/schema.sql` creates the following:
 
 - `daily_puzzles`: each day's clues and answer, locked with RLS and readable only by the functions below
 - `daily_runs`: one attempt per player per day, timed on the server; `player_id` references `players` with `on delete cascade`
@@ -45,7 +47,7 @@ The clues are sent only once the timer starts. Guesses are checked on the server
 
 Database changes for a live project are in `db/migrations/`; `db/schema.sql` is the full schema for a new project.
 
-To set it up, run `schema.sql` once in the Supabase SQL Editor. The project URL and the publishable key are set at the top of the daily section in `index.html`.
+To set it up, run `db/schema.sql` once in the Supabase SQL Editor, then insert the daily puzzles. The puzzles (with their answers) are kept in a private file, not in this repo. The project URL and the publishable key are set at the top of the daily section in `index.html`.
 
 > Daily puzzles are pre-generated through 2028-12-10. Generate and insert more before then.
 
@@ -58,6 +60,24 @@ To set it up, run `schema.sql` once in the Supabase SQL Editor. The project URL 
 | `manifest.webmanifest`               | PWA manifest                                                       |
 | `icon-*.png`, `apple-touch-icon.png` | App icons                                                          |
 | `rubik-*.woff2`                      | Rubik font, self-hosted                                            |
-| `schema.sql`                         | Supabase schema and daily puzzles (keep it out of the public repo) |
+| `db/schema.sql`                      | Full Supabase schema for a new project (no puzzles)                |
+| `db/migrations/`                     | Changes to run on the live database, in order                      |
+| `tests/`                             | Automated tests (see below)                                        |
+| `.github/workflows/test.yml`         | Runs the tests on GitHub                                           |
+
+## Tests
+
+The tests play the game in a real browser (Playwright with Chromium) against a local Postgres loaded with the same schema, so they never touch the live Supabase project. They cover gameplay, the daily puzzle, layout on small screens, and players (profile, nickname, recovery code, saved stars). A separate check makes sure every level has exactly one solution and that each tier gets harder in order.
+
+They run automatically on every pull request to `main`, and by hand from the Actions tab. To run them locally:
+
+```sh
+psql -f tests/setup.sql -f db/schema.sql -f tests/fixtures.sql   # into an empty database
+DB_DSN="host=localhost dbname=<db> user=postgres password=<pw>" python3 tests/run_all.py
+```
+
+## Workflow
+
+Changes go to the `dev` branch first and can be tried at the [dev preview](https://raw.githack.com/yehudaharush/Lock/dev/index.html), which shows a "גרסת בדיקה" label. They reach the live site only through a pull request to `main`. The version number is shown at the bottom of the home screen.
 
 Built with plain HTML, CSS and JavaScript: no frameworks, no build step.
