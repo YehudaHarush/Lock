@@ -68,7 +68,7 @@ body.ingame .sbar{background:light-dark(var(--hero),var(--bg))}
       <div class="hlock" id="heroLock"></div>
       <div class="hbtns">
         <button class="cta" id="contBtn" data-act="cont">המשך · שלב 1</button>
-        <div class="tot"><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg><span id="totStars">0 / 120</span></div>
+        <div class="tot"><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg><span id="totStars" dir="ltr">0 / 120</span></div>
       </div>
     </div>
   </div>
@@ -435,8 +435,9 @@ const levelData=lv=>rawLevel(sourceOf(lv));
 const $=id=>document.getElementById(id);
 const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>';
 const LOCKI='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
-// Bump together with CACHE in sw.js on every release (a test checks they match)
-const VERSION=12;
+// major.minor.patch: bump with CACHE in sw.js on every release (a test checks they match).
+// 1.0.0 launch · 1.1.0 colored clues, iPhone top bar, daily spinner · 1.2.0 levels by difficulty, version number
+const VERSION='1.2.0';
 const TOTAL=40;
 const KEY='lockpuzzle.v1';
 let save={done:{},cur:1,prog:{}};

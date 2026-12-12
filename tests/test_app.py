@@ -15,10 +15,11 @@ def run(browser):
     for f in FILES:
         ok('file served: ' + f, pg.request.get(BASE + f).status == 200)
     import re
-    cache = re.search(r"lock-v(\d+)", pg.request.get(BASE + 'sw.js').text()).group(1)
+    cache = re.search(r"lock-(\d+\.\d+\.\d+)'", pg.request.get(BASE + 'sw.js').text()).group(1)
     pg.goto(BASE); pg.wait_for_timeout(300)
     ver = pg.text_content('#ver')
     ok('version on the home screen matches sw.js', ver.startswith('גרסה ' + cache), (ver, cache))
+    ok('star total reads left to right (x / 120)', pg.get_attribute('#totStars', 'dir') == 'ltr' and pg.text_content('#totStars').endswith('/ 120'))
     pg.goto(BASE)
     pg.wait_for_function("navigator.serviceWorker.ready.then(()=>true)", timeout=10000)
     pg.wait_for_timeout(1500)
