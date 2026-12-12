@@ -891,7 +891,7 @@ async function saveNick(){
  const v=$('nickIn').value.trim().slice(0,16);
  if(v.length<2){toast('לפחות 2 תווים');return}
  if(nickNext==='edit'){ // rename on the server: updates every leaderboard
-  try{const r=await rpc('player_rename',{p_player:save.pid,p_name:v});save.nick=r.nickname;save.reg=1;store();$('nickS').classList.add('off');renderHome();toast('הכינוי עודכן בכל הטבלאות')}
+  try{const r=await rpc('player_rename',{p_player:save.pid,p_name:v});save.nick=r.nickname;save.reg=1;store();$('nickS').classList.add('off');renderHome();toast('הכינוי עודכן')}
   catch(err){const m=String(err.message);if(m.includes('name taken'))$('nickMsg').textContent='הכינוי הזה כבר תפוס. בחרו אחר';else toast(missingFn(m)?'שינוי כינוי יעבוד אחרי עדכון השרת':NET)}
   return;
  }
