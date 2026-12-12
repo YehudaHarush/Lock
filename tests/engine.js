@@ -6,8 +6,8 @@ const path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const start = html.indexOf('//ENGINE-START'), end = html.indexOf('//ENGINE-END');
 if (start < 0 || end < 0) { console.error('FAIL engine markers not found in index.html'); process.exit(1); }
-const api = new Function(html.slice(start, end) + '\nreturn {build, levelData, tierOf, solCount, fits, TIERS};')();
-const { build, levelData, tierOf, solCount, fits, TIERS } = api;
+const api = new Function(html.slice(start, end) + '\nreturn {build, levelData, tierOf, solCount, fits, TIERS, grade, ORDER, rawLevel};')();
+const { build, levelData, tierOf, solCount, fits, TIERS, grade, ORDER, rawLevel } = api;
 
 let fails = 0;
 const ok = (name, cond, info = '') => { console.log((cond ? 'PASS ' : 'FAIL ') + name + (info !== '' ? ' | ' + info : '')); if (!cond) fails++; };
@@ -25,6 +25,23 @@ ok('40 levels have exactly one solution', bad === 0, bad);
 ok('40 levels have clue counts in range', range === 0, range);
 ok('levels are deterministic', JSON.stringify(levelData(23)) === JSON.stringify(levelData(23)));
 ok('level 1 is the classic puzzle (042)', levelData(1).s.join('') === '042');
+
+// Levels are ordered easiest to hardest inside each tier
+const scores = [];
+for (let lv = 1; lv <= 40; lv++) scores.push(lv === 1 ? -1 : grade(levelData(lv)).score);
+let rising = true;
+for (let t = 0; t < 4; t++) for (let i = 1; i < 10; i++) if (scores[t * 10 + i] < scores[t * 10 + i - 1]) rising = false;
+ok('difficulty rises within each tier', rising, scores.join(','));
+const expected = [];
+for (let t = 0; t < 4; t++) {
+  const ids = [...Array(10)].map((_, i) => t * 10 + i + 1);
+  const g = ids.map(src => ({ src, s: src === 1 ? -1 : grade(rawLevel(src)).score }));
+  g.sort((a, b) => a.s - b.s || a.src - b.src);
+  expected.push(g.map(x => x.src));
+}
+ok('ORDER matches the grader (recompute ORDER if this fails)', JSON.stringify(expected) === JSON.stringify(ORDER), JSON.stringify(expected));
+const flat = ORDER.flat();
+ok('every puzzle appears exactly once', new Set(flat).size === 40 && flat.every((s, i) => Math.floor((s - 1) / 10) === Math.floor(i / 10)));
 
 // Random challenges
 bad = 0; let slow = 0;

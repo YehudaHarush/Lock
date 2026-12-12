@@ -28,6 +28,9 @@ def run(browser):
     ok('one-letter nickname rejected', 'off' not in pa.get_attribute('#nickS', 'class'))
     pa.fill('#nickIn', '  יהודה  '); pa.keyboard.press('Enter'); pa.wait_for_timeout(500)
     ok('"ready?" screen before the clock starts', 'off' not in pa.get_attribute('#readyS', 'class'))
+    pa.wait_for_timeout(500)
+    ok('ready screen shows the rules from the server', '+30' in pa.text_content('#rHint') and 'רמז אחד' in pa.text_content('#rHint') and '+20' in pa.text_content('#rWrong'),
+       (pa.text_content('#rHint'), pa.text_content('#rWrong')))
     ok('nothing stored on the server before "start"', run_row(pid_a) is None)
     pa.click('#readyS .sec'); pa.wait_for_timeout(300)
     ok('"not now" goes back without starting', run_row(pid_a) is None and pa.text_content('#dailyGo') == 'שחק')
@@ -35,6 +38,7 @@ def run(browser):
     pa.click('.dc'); pa.wait_for_timeout(300); pa.click('[data-act=godaily]'); pa.wait_for_timeout(1200)
     r = run_row(pid_a)
     ok('run created on the server with trimmed nickname', r and r['nickname'] == 'יהודה')
+    ok("run saved with today's rules", r and (r['max_hints'], r['hint_pen_ms'], r['wrong_pen_ms']) == (1, 30000, 20000), r)
     shown = pa.evaluate("[...document.querySelectorAll('.clue')].map(c=>[...c.querySelectorAll('.t')].map(t=>t.textContent).join(''))")
     ok('clues on screen match the server', shown == [k['g'] for k in clues], shown)
     ok('daily code has 4 slots', pa.evaluate("document.querySelectorAll('#slots .s').length") == 4)
@@ -46,7 +50,12 @@ def run(browser):
     ok('wrong guess counted on the server', run_row(pid_a)['wrong'] == 1)
     pa.click('#hintBtn'); pa.wait_for_timeout(800)
     r = run_row(pid_a)
-    ok('hint stored on the server and shown', len(r['hints']) == 1 and slots(pa) == secret[r['hints'][0]], (r['hints'], slots(pa)))
+    elim = r['elims'][0] if r['elims'] else -1
+    burned_js = f"document.querySelector('.k[data-d=\"{elim}\"]').classList.contains('m3')"
+    ok('hint rules out a digit on the server', len(r['elims']) == 1 and str(elim) not in secret, (r['elims'], secret))
+    ok('ruled-out digit shown on the keypad', pa.evaluate(burned_js))
+    pa.click('#hintBtn'); pa.wait_for_timeout(800)
+    ok('second hint refused by the server', len(run_row(pid_a)['elims']) == 1)
 
     pa.click('.gh [data-act=home]'); pa.wait_for_timeout(600)
     ok('home shows "continue"', pa.text_content('#dailyGo') == 'המשך')
@@ -62,12 +71,11 @@ def run(browser):
     ok('repeated taps send one request', api.calls.get('daily_start') == 1, api.calls)
     ok('spinner gone once open', not pa.evaluate("document.querySelector('.dc').classList.contains('busy')"))
     ok('"continue" skips the ready screen', 'off' in pa.get_attribute('#readyS', 'class') and pa.text_content('#gLv') == 'חידה יומית')
-    ok('hint restored after reload', slots(pa) == secret[r['hints'][0]], slots(pa))
+    ok('ruled-out digit kept after reload', pa.evaluate(burned_js))
     ok('server clock still running', pa.text_content('#gClock') >= '0:03', pa.text_content('#gClock'))
 
-    for i, d in enumerate(secret):
-        if i not in r['hints']:
-            key(pa, d)
+    for d in secret:
+        key(pa, d)
     pa.wait_for_timeout(1800)
     ok('win shows rank 1 of 1', 'מקום 1 מתוך 1' in pa.inner_text('#winStars'), pa.inner_text('#winStars'))
     ok('penalty time shown', 'ניקוד עם קנסות' in pa.text_content('#winStat'), pa.text_content('#winStat'))
@@ -104,7 +112,8 @@ def run(browser):
     # ---------- direct database access as the public key ----------
     with db() as c:
         c.execute('set role anon')
-        for q, name in [("select * from daily_puzzles", 'read the answers table'),
+        for q, name in [("select * from daily_settings", 'read the settings table'),
+                        ("select * from daily_puzzles", 'read the answers table'),
                         ("select * from daily_runs", 'read the runs table'),
                         ("update daily_runs set wrong=0", 'edit runs'),
                         ("select public.run_state(null,null)", 'call an internal helper')]:
@@ -112,6 +121,21 @@ def run(browser):
                 c.execute(q); ok('public key blocked: ' + name, False)
             except Exception as e:
                 ok('public key blocked: ' + name, 'permission denied' in str(e))
+
+    # ---------- a run that started before the update (old rules, old-style hint) ----------
+    old_pid = 'dddddddd-0000-4000-8000-000000000001'
+    with db() as c:
+        c.execute("insert into daily_runs(day,player_id,nickname,started_at,hints,max_hints,hint_pen_ms,wrong_pen_ms) values (il_today(),%s,'ותיק',now()-interval '1 min','{1}',3,30000,10000)", (old_pid,))
+    co = browser.new_context(viewport={'width': 390, 'height': 844})
+    co.add_init_script("localStorage.setItem('lockpuzzle.v1',JSON.stringify({done:{},cur:1,seenHelp:1,prog:{},lvv:2,pid:'" + old_pid + "',nick:'ותיק'}))")
+    po = co.new_page(); po.on('pageerror', lambda e: errs.append(str(e))); po.route('**/rest/v1/rpc/**', api)
+    po.goto(BASE); po.wait_for_timeout(400); po.click('.dc'); po.wait_for_timeout(300)
+    if 'off' not in po.get_attribute('#readyS', 'class'):
+        po.click('[data-act=godaily]')
+    po.wait_for_timeout(1200)
+    ok('old run: revealed digit still shown', po.evaluate("document.querySelector('#slots .s.h')?.textContent") == secret[1])
+    ok('old run: keeps its own hint allowance', po.text_content('#hintN') == '2', po.text_content('#hintN'))
+    co.close()
 
     # ---------- offline ----------
     cc = browser.new_context(viewport={'width': 390, 'height': 844})

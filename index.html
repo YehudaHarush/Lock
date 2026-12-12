@@ -68,7 +68,7 @@ body.ingame .sbar{background:light-dark(var(--hero),var(--bg))}
       <div class="hlock" id="heroLock"></div>
       <div class="hbtns">
         <button class="cta" id="contBtn" data-act="cont">המשך · שלב 1</button>
-        <div class="tot"><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg><span id="totStars">0 / 120</span></div>
+        <div class="tot"><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg><span id="totStars" dir="ltr">0 / 120</span></div>
       </div>
     </div>
   </div>
@@ -95,6 +95,7 @@ body.ingame .sbar{background:light-dark(var(--hero),var(--bg))}
 .ghost{height:52px;border-radius:16px;background:var(--card);font-weight:500;font-size:16px}
 .reset{display:block;margin:22px auto 0;color:var(--mute);font-size:14px;height:44px;padding:0 12px}
 .reset.arm{color:var(--red);font-weight:600}
+.ver{text-align:center;color:var(--mute);font-size:13px;margin:4px 0 0;opacity:.8}
 </style>
 <style>
 .inst{max-width:560px;margin:20px auto 0;padding:0 max(20px,env(safe-area-inset-right,0px)) 0 max(20px,env(safe-area-inset-left,0px))}
@@ -144,6 +145,7 @@ body.ingame .sbar{background:light-dark(var(--hero),var(--bg))}
       <button class="ghost" data-act="help">איך משחקים</button>
     </div>
     <button class="reset" id="resetBtn" data-act="reset">איפוס התקדמות</button>
+    <p class="ver" id="ver"></p>
   </div>
 </section>
 
@@ -182,6 +184,8 @@ body.ingame .sbar{background:light-dark(var(--hero),var(--bg))}
 .t:active{transform:scale(.92)}
 .m1{opacity:.3}
 .t.m1::after{content:"";position:absolute;width:62%;height:2px;background:currentColor;transform:rotate(-35deg);border-radius:2px}
+.t.m3,.k.m3{opacity:.4}
+.t.m3::after,.k.m3::after{content:"";position:absolute;width:62%;height:3px;background:var(--red);transform:rotate(-35deg);border-radius:2px}
 .t.m2{color:var(--blue);box-shadow:inset 0 0 0 2px var(--blue)}
 .tip{font-size:13px;color:var(--mute);text-align:center;margin:10px 0 0}
 </style>
@@ -276,7 +280,7 @@ body.ingame .sbar{background:light-dark(var(--hero),var(--bg))}
       <li><span class="ic sw" style="background:var(--gold)"></span><span><b style="color:light-dark(#a86a00,#f6b72c)">כתום</b>: ספרה נכונה, אבל במקום אחר. הרמז לא אומר איזו מהספרות.</span></li>
       <li><span class="ic">≠</span><span>בכל קוד הספרות שונות זו מזו, ואפס יכול להופיע ראשון.</span></li>
       <li><span class="ic" style="color:var(--mute);text-decoration:line-through">7</span><span>הקשה על ספרה ברמז או במקלדת מסמנת אותה: פעם אחת "לא בקוד", פעמיים "בקוד", שלוש לניקוי.</span></li>
-      <li><span class="ic" style="color:var(--blue)">?</span><span>רמז חושף ספרה אחת במקומה, אבל עולה כוכב.</span></li>
+      <li><span class="ic" style="color:var(--red);text-decoration:line-through">4</span><span>רמז פוסל ספרה אחת שלא נמצאת בקוד. יש רמז אחד בכל שלב, הוא עולה כוכב, ואי אפשר לבטל אותו.</span></li>
     </ol>
     <button class="pri" data-act="closehelp">הבנתי</button>
   </div>
@@ -319,6 +323,9 @@ body.ingame .sbar{background:light-dark(var(--hero),var(--bg))}
 .ready p{color:var(--ink);margin:0 0 14px;line-height:1.5}
 .rl{list-style:none;padding:0;margin:0 0 20px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .rl li{background:var(--card);border-radius:12px;padding:6px 12px;font-size:14px;color:var(--mute)}
+.pri.danger{background:var(--red)}
+.pri:disabled{opacity:.35;cursor:not-allowed}
+.rw{color:var(--ink)!important;margin:-10px 0 8px!important}
 .brd .rule{font-size:13px;color:var(--mute);margin:-8px 0 14px}
 </style>
 <div class="sheet off" id="nickS" data-act="closenick">
@@ -334,9 +341,19 @@ body.ingame .sbar{background:light-dark(var(--hero),var(--bg))}
     <div class="rclock"><svg viewBox="0 0 48 48"><circle cx="24" cy="26" r="17"/><path d="M24 17v9l6 4M19 5h10M24 5v4"/></svg></div>
     <h2>מוכנים?</h2>
     <p>ברגע שתלחצו "התחל", השעון יתחיל לרוץ ולא ייעצר, גם אם תצאו מהחידה.</p>
-    <ul class="rl"><li>ניסיון אחד ביום</li><li>ניחוש שגוי: ‎+10 שניות</li><li>רמז: ‎+30 שניות</li></ul>
+    <ul class="rl"><li>ניסיון אחד ביום</li><li id="rWrong">ניחוש שגוי: ‎+20 שניות</li><li id="rHint">רמז אחד: ‎+30 שניות</li></ul>
     <button class="pri" data-act="godaily">התחל</button>
     <button class="sec" data-act="closeready">לא עכשיו</button>
+  </div>
+</div>
+<div class="sheet off" id="resetS" data-act="closereset">
+  <div class="sc nick">
+    <h2>לאפס את ההתקדמות?</h2>
+    <p>כל הכוכבים והשלבים שפתחת יימחקו, ואי אפשר לשחזר אותם. החידה היומית והכינוי נשארים.</p>
+    <p class="rw">כדי לאשר, כתבו <b>איפוס</b></p>
+    <input id="resetIn" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="איפוס" aria-label="כתבו איפוס כדי לאשר">
+    <button class="pri danger" id="resetGo" data-act="doreset" disabled>אפס את ההתקדמות</button>
+    <button class="sec" data-act="closereset">ביטול</button>
   </div>
 </div>
 <div class="sheet off" id="boardS" data-act="closeboard">
@@ -405,17 +422,47 @@ function build(t,seed){
  return last;
 }
 const tierOf=lv=>TIERS[Math.min(3,Math.floor((lv-1)/10))];
-const levelData=lv=>lv===1?CLASSIC:build(tierOf(lv),lv*9973+17);
+// Human-like difficulty: narrow each position's possible digits using one clue at a time,
+// then two clues together, then all clues at once (case analysis). Harder steps cost more.
+function grade(d){
+ const n=d.s.length,P=perms(n),D=Array.from({length:n},()=>new Set([0,1,2,3,4,5,6,7,8,9]));
+ const inDom=p=>p.every((x,i)=>D[i].has(x));
+ const prune=codes=>{let ch=false;for(let i=0;i<n;i++){const sup=new Set(codes.map(c=>c[i]));for(const v of [...D[i]])if(!sup.has(v)){D[i].delete(v);ch=true}}return ch};
+ let r1=0,r2=0,r3=0,guard=0;
+ while(!D.every(x=>x.size===1)&&guard++<50){
+  let ch=false;
+  for(const k of d.clues)if(prune(P.filter(p=>inDom(p)&&fits(p,[k])))){ch=true;r1++}
+  if(ch)continue;
+  for(let i=0;i<d.clues.length&&!ch;i++)for(let j=i+1;j<d.clues.length&&!ch;j++)if(prune(P.filter(p=>inDom(p)&&fits(p,[d.clues[i],d.clues[j]])))){ch=true;r2++}
+  if(ch)continue;
+  prune(P.filter(p=>inDom(p)&&fits(p,d.clues)));r3++;
+ }
+ return {r1,r2,r3,score:r1+4*r2+20*r3};
+}
+// Puzzle source for each level slot, sorted easiest to hardest by grade() within each tier.
+// tests/engine.js checks this still matches grade(); recompute it if the generator changes.
+const ORDER=[[1,3,7,8,9,5,6,2,4,10],[18,11,13,16,12,15,14,17,19,20],[24,23,22,25,27,21,30,26,28,29],[31,34,35,37,38,36,33,32,39,40]];
+const sourceOf=lv=>ORDER[Math.floor((lv-1)/10)][(lv-1)%10];
+const rawLevel=src=>src===1?CLASSIC:build(tierOf(src),src*9973+17);
+const levelData=lv=>rawLevel(sourceOf(lv));
 //ENGINE-END
 
 const $=id=>document.getElementById(id);
 const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>';
 const LOCKI='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+// major.minor.patch: bump with CACHE in sw.js on every release (a test checks they match).
+// 1.0.0 launch · 1.1.0 colored clues, iPhone top bar, daily spinner · 1.2.0 levels by difficulty, version number · 1.3.0 one permanent hint that rules out a digit
+const VERSION='1.3.0';
 const TOTAL=40;
 const KEY='lockpuzzle.v1';
 let save={done:{},cur:1,prog:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s.done==='object')save=Object.assign(save,s,{prog:s.prog||{}})}catch(e){}
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+if((save.lvv||1)<2){ // levels were reordered by difficulty: move each level's stars to its puzzle's new number
+ const map={};ORDER.forEach((row,t)=>row.forEach((src,i)=>map[src]=t*10+i+1));
+ const mv=o=>{const r={};for(const k in o){if(/^\d+$/.test(k)&&map[k])r[map[k]]=o[k];else r[k]=o[k]}return r};
+ save.done=mv(save.done||{});save.prog=mv(save.prog||{});save.lvv=2;store();
+}
 
 function lockSVG(k,digits,cls){
  const w=k?Math.max(100,k*24+(k-1)*6+28):100,x0=(120-w)/2,ww=k===4?22:24,gap=6,tw=k*ww+(k-1)*gap,sx=60-tw/2;
@@ -470,13 +517,13 @@ function startLevel(lv,restore,daily){
  const t=dly?TIERS[2]:rnd?TIERS[3]:tierOf(lv);
  const d=dly?{s:[null,null,null,null],clues:daily.clues.map(k=>({g:k.g.split('').map(Number),b:k.b,c:k.c}))}:rnd?build(t,seed):levelData(lv);
  const n=d.s.length;
- G={lv,seed,t,n,s:d.s,clues:d.clues,entry:Array(n).fill(null),active:0,marks:{},hints:[],wrong:0,el:0,t0:Date.now(),solved:false,daily:dly?daily.day:null,busy:false};
+ G={lv,seed,t,n,s:d.s,clues:d.clues,entry:Array(n).fill(null),active:0,marks:{},hints:[],burned:[],maxHints:dly?(daily.max_hints??3):1,wrong:0,el:0,t0:Date.now(),solved:false,daily:dly?daily.day:null,busy:false};
  if(dly){
   const pr=save.prog&&save.prog['d'+daily.day];if(pr){G.entry=pr.entry.slice();G.marks=pr.marks||{}}
-  G.wrong=daily.wrong;G.t0=Date.now()-daily.elapsed_ms;applyHints(daily.hints);G.active=Math.max(0,nextFree(0));
+  G.wrong=daily.wrong;G.t0=Date.now()-daily.elapsed_ms;applyHints(daily.hints);(daily.elims||[]).forEach(d=>burn(d,true));G.active=Math.max(0,nextFree(0));
  }
  else if(!restore&&lv&&save.prog&&save.prog[lv])restore=Object.assign({lv},save.prog[lv],{active:0});
- if(restore&&restore.lv===lv){Object.assign(G,{entry:restore.entry,active:restore.active,marks:restore.marks,hints:restore.hints,wrong:restore.wrong,el:restore.el||0});G.t0=Date.now()-G.el}
+ if(restore&&restore.lv===lv){Object.assign(G,{entry:restore.entry,active:restore.active,marks:restore.marks,hints:restore.hints||[],burned:restore.burned||[],wrong:restore.wrong,el:restore.el||0});G.t0=Date.now()-G.el}
  document.documentElement.style.setProperty('--ts',n===3?'46px':'40px');
  $('gLv').textContent=dly?'חידה יומית':rnd?'אתגר אקראי':`שלב ${lv}`;
  $('gTierN').textContent=t.name;
@@ -498,7 +545,7 @@ function persist(){
  if(!G||!G.lv||G.solved)return;
  save.prog=save.prog||{};
  if(G.daily){for(const k in save.prog)if(k[0]==='d'&&k!=='d'+G.daily)delete save.prog[k];save.prog['d'+G.daily]={entry:G.entry,marks:G.marks};store();return}
- save.prog[G.lv]={entry:G.entry,marks:G.marks,hints:G.hints,wrong:G.wrong,el:Date.now()-G.t0};store();
+ save.prog[G.lv]={entry:G.entry,marks:G.marks,hints:G.hints,burned:G.burned,wrong:G.wrong,el:Date.now()-G.t0};store();
 }
 function paint(){
  if(!G)return;
@@ -507,8 +554,8 @@ function paint(){
   const h=G.hints.includes(i);
   return `<button class="s ${v!==null?'f':''} ${h?'h':''} ${i===G.active&&!G.solved&&!h?'a':''}" data-act="slot" data-i="${i}" aria-label="ספרה ${i+1}">${v===null?'':v}</button>`;
  }).join('');
- document.querySelectorAll('[data-act=mark],[data-act=key]').forEach(b=>{const m=G.marks[b.dataset.d]||0;b.classList.toggle('m1',m===1);b.classList.toggle('m2',m===2)});
- const left=G.n-1-G.hints.length;
+ document.querySelectorAll('[data-act=mark],[data-act=key]').forEach(b=>{const x=G.burned.includes(+b.dataset.d),m=x?0:G.marks[b.dataset.d]||0;b.classList.toggle('m1',m===1);b.classList.toggle('m2',m===2);b.classList.toggle('m3',x)});
+ const left=Math.max(0,G.maxHints-used());
  $('hintN').textContent=left;
  $('hintBtn').classList.toggle('dim',left<=0);
 }
@@ -518,6 +565,7 @@ const nextFree=from=>{for(let k=0;k<G.n;k++){const i=(from+k)%G.n;if(G.entry[i]=
 let chkT;
 function press(d){
  if(G.solved||G.busy||G.lock)return;
+ if(G.burned.includes(d)){toast(`הספרה ${d} נפסלה ברמז`);return}
  if(G.hints.includes(G.active)){const f=nextFree(0);if(f<0)return;G.active=f}
  const dup=G.entry.indexOf(d);
  if(dup>=0&&dup!==G.active){if(G.hints.includes(dup)){toast('הספרה הזו כבר חשופה');return}G.entry[dup]=null}
@@ -557,24 +605,30 @@ function miss(){
  setTimeout(()=>{g.lock=false;if(G!==g)return;sl.classList.remove('bad');G.entry=G.entry.map((v,i)=>G.hints.includes(i)?v:null);G.active=Math.max(0,nextFree(0));paint()},520);
 }
 
+const used=()=>G.hints.length+G.burned.length;
+// A hint rules out one digit that is not in the code. It can't be undone: it survives
+// level reset, leaving and reloading, and the digit can't be typed or re-marked.
+function burn(d,quiet){
+ if(G.burned.includes(d))return;
+ G.burned.push(d);delete G.marks[d];
+ const i=G.entry.indexOf(d);if(i>=0&&!G.hints.includes(i)){G.entry[i]=null;G.active=i}
+ if(!quiet){paint();toast(`רמז: הספרה ${d} לא בקוד`);buzz(15)}
+}
 function hint(){
  if(G.solved||G.busy||G.lock)return;
- if(G.hints.length>=G.n-1){toast('אין עוד רמזים בשלב הזה');return}
+ if(used()>=G.maxHints){toast(G.maxHints===1?'הרמז של השלב הזה כבר נוצל':'אין עוד רמזים');return}
  if(G.daily)return hintDaily();
- const opts=[];for(let i=0;i<G.n;i++)if(!G.hints.includes(i)&&G.entry[i]!==G.s[i])opts.push(i);
- const pool=opts.length?opts:[...Array(G.n).keys()].filter(i=>!G.hints.includes(i));
- const i=pool[Math.floor(Math.random()*pool.length)];
- const d=G.s[i],dup=G.entry.indexOf(d);if(dup>=0)G.entry[dup]=null;
- G.entry[i]=d;G.hints.push(i);
- if(G.active===i||G.hints.includes(G.active)){const f=nextFree(0);G.active=f<0?0:f}
- paint();buzz(15);
- if(G.entry.every(v=>v!==null))setTimeout(check,300);
+ const zero=new Set(G.clues.filter(k=>k.b+k.c===0).flatMap(k=>k.g)),inClues=new Set(G.clues.flatMap(k=>k.g));
+ const out=[0,1,2,3,4,5,6,7,8,9].filter(d=>!G.s.includes(d)&&!G.burned.includes(d));
+ const mine=d=>(G.marks[d]||0)===1; // digits you already ruled out yourself
+ const tiers=[out.filter(d=>!zero.has(d)&&inClues.has(d)&&!mine(d)),out.filter(d=>!zero.has(d)&&!mine(d)),out.filter(d=>!zero.has(d)),out];
+ const pool=tiers.find(t=>t.length);if(!pool)return;
+ burn(pool[Math.floor(Math.random()*pool.length)]);
 }
-
 function win(res){
  G.solved=true;G.el=res?res.elapsed_ms:Date.now()-G.t0;buzz([20,60,30]);
  paint();$('slots').classList.add('ok');$('gClock').textContent=fmt(G.el);
- let st=3-G.hints.length-(G.wrong>=4?2:G.wrong>=2?1:0);st=Math.max(1,st);
+ let st=3-used()-(G.wrong>=4?2:G.wrong>=2?1:0);st=Math.max(1,st);
  if(res){
   save.daily=res;store();
   $('winStat').textContent=`זמן ${fmt(res.elapsed_ms)}`+(res.score_ms>res.elapsed_ms+999?` · ניקוד עם קנסות ${fmt(res.score_ms)}`:'');
@@ -588,7 +642,7 @@ function win(res){
  $('nextBtn').dataset.act='next';
  if(G.lv>0){save.done[G.lv]=Math.max(save.done[G.lv]||0,st);if(save.prog)delete save.prog[G.lv];store()}
  const s=Math.round(G.el/1000);
- $('winStat').textContent=`זמן ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} · ${G.wrong?(G.wrong===1?'ניסיון שגוי אחד':`${G.wrong} ניסיונות שגויים`):'בניסיון הראשון'}${G.hints.length?(G.hints.length===1?' · רמז אחד':` · ${G.hints.length} רמזים`):''}`;
+ $('winStat').textContent=`זמן ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} · ${G.wrong?(G.wrong===1?'ניסיון שגוי אחד':`${G.wrong} ניסיונות שגויים`):'בניסיון הראשון'}${used()?(used()===1?' · רמז אחד':` · ${used()} רמזים`):''}`;
  $('winLock').innerHTML=lockSVG(G.n,G.s);
  $('winStars').innerHTML=[1,2,3].map(k=>STAR).join('');
  const last=G.lv===TOTAL;
@@ -603,7 +657,16 @@ function win(res){
 
 function openHelp(){$('helpS').classList.remove('off')}
 
-let armT,rstT;
+let rstT;
+// Wiping progress needs the word typed out, so it can't happen by a stray tap
+const RESET_WORD='איפוס';
+const resetOk=()=>$('resetIn').value.trim()===RESET_WORD;
+function doReset(){
+ if(!resetOk())return;
+ save={done:{},cur:1,seenHelp:1,prog:{},lvv:2,pid:save.pid,nick:save.nick,daily:save.daily};store();
+ $('resetS').classList.add('off');$('resetIn').blur();renderHome();toast('ההתקדמות אופסה');
+}
+document.addEventListener('input',e=>{if(e.target.id==='resetIn')$('resetGo').disabled=!resetOk()});
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b)return;
  const a=b.dataset.act;
@@ -614,15 +677,13 @@ document.addEventListener('click',e=>{
  if(a==='savenick')return saveNick();
  if(a==='editnick'){$('boardS').classList.add('off');return askNick('edit')}
  if(a==='godaily'){$('readyS').classList.add('off');return openDaily(true)}
- if(a==='closenick'||a==='closeboard'||a==='closeready'){const sh=b.closest('.sheet');if(b.classList.contains('sheet')&&e.target!==b)return;sh.classList.add('off');return}
+ if(a==='closenick'||a==='closeboard'||a==='closeready'||a==='closereset'){const sh=b.closest('.sheet');if(b.classList.contains('sheet')&&e.target!==b)return;sh.classList.add('off');return}
  if(a==='home'){$('winLock').classList.remove('open');if(G&&!G.solved){G.el=Date.now()-G.t0;persist()}return show('home')}
  if(a==='cont'){const n=firstOpen();return startLevel(n>TOTAL?0:n)}
  if(a==='play')return startLevel(+b.dataset.lv);
  if(a==='random')return startLevel(0);
- if(a==='reset'){
-  if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='להקיש שוב לאישור';clearTimeout(armT);armT=setTimeout(()=>{b.classList.remove('arm');b.textContent='איפוס התקדמות'},3000);return}
-  save={done:{},cur:1,seenHelp:1,prog:{},pid:save.pid,nick:save.nick,daily:save.daily};store();b.classList.remove('arm');b.textContent='איפוס התקדמות';renderHome();toast('ההתקדמות אופסה');return;
- }
+ if(a==='reset'){$('resetIn').value='';$('resetGo').disabled=true;$('resetS').classList.remove('off');setTimeout(()=>$('resetIn').focus(),350);return}
+ if(a==='doreset')return doReset();
  if(a==='next'){$('win').classList.add('off');$('winLock').classList.remove('open');const n=G.lv===0||G.lv===TOTAL?0:G.lv+1;return setTimeout(()=>startLevel(n),200)}
  if(!G)return;
  if(a==='key')return press(+b.dataset.d);
@@ -637,12 +698,13 @@ document.addEventListener('click',e=>{
   paint();buzz(15);toast('השלב אופס, הזמן ממשיך');return;
  }
  if(a==='slot'){const i=+b.dataset.i;if(G.solved||G.hints.includes(i))return;G.active=i;return paint()}
- if(a==='mark'){const d=b.dataset.d;G.marks[d]=((G.marks[d]||0)+1)%3;buzz(8);return paint()}
+ if(a==='mark'){const d=b.dataset.d;if(G.burned.includes(+d)){toast(`הספרה ${d} נפסלה ברמז`);return}G.marks[d]=((G.marks[d]||0)+1)%3;buzz(8);return paint()}
 });
 let lpT,lpFired=false;
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.k'))e.preventDefault()});
 document.addEventListener('keydown',e=>{
  if(e.key==='Enter'&&document.activeElement&&document.activeElement.id==='nickIn'){saveNick();return}
+ if(e.key==='Enter'&&document.activeElement&&document.activeElement.id==='resetIn'){doReset();return}
  if(view!=='game'||!G)return;
  if(/^[0-9]$/.test(e.key))press(+e.key);
  else if(e.key==='Backspace')del();
@@ -650,7 +712,7 @@ document.addEventListener('keydown',e=>{
  else if(e.key==='ArrowRight'){G.active=Math.max(0,G.active-1);paint()}
 });
 // long-press a keypad digit to cycle its mark
-document.addEventListener('pointerdown',e=>{const k=e.target.closest('[data-act=key]');if(!k||!G)return;lpFired=false;clearTimeout(lpT);lpT=setTimeout(()=>{lpFired=true;const d=k.dataset.d;G.marks[d]=((G.marks[d]||0)+1)%3;buzz(12);paint()},450)});
+document.addEventListener('pointerdown',e=>{const k=e.target.closest('[data-act=key]');if(!k||!G)return;lpFired=false;clearTimeout(lpT);lpT=setTimeout(()=>{lpFired=true;const d=k.dataset.d;if(G.burned.includes(+d))return;G.marks[d]=((G.marks[d]||0)+1)%3;buzz(12);paint()},450)});
 ['pointerup','pointercancel','pointerleave'].forEach(t=>document.addEventListener(t,()=>clearTimeout(lpT)));
 document.addEventListener('click',e=>{if(lpFired&&e.target.closest('[data-act=key]')){e.stopImmediatePropagation();lpFired=false}},true);
 
@@ -660,6 +722,7 @@ const PROD=location.hostname==='yehudaharush.github.io';
 const SB_TEST=null; // optional test project: {url:'https://xxxx.supabase.co',key:'sb_publishable_...'}
 const SB=!PROD&&SB_TEST?SB_TEST.url:'https://szrndjlfebetbhunbxdp.supabase.co';
 const SBK=!PROD&&SB_TEST?SB_TEST.key:'sb_publishable_u5MFLaetJ2O5FT3l3DbnRA_AkJYGssZ';
+$('ver').textContent=`גרסה ${VERSION}${PROD?'':' · בדיקה'}`;
 if(!PROD){const t=document.createElement('div');t.className='envtag';t.textContent=SB_TEST?'גרסת בדיקה':'גרסת בדיקה · טבלה אמיתית';document.body.appendChild(t)}
 async function rpc(fn,args){
  const r=await fetch(`${SB}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json'},body:JSON.stringify(args)});
@@ -673,10 +736,17 @@ const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const NET='אין חיבור לשרת. בדקו אינטרנט ונסו שוב';
 function applyHints(hs){for(const h of hs){if(G.hints.includes(h.i))continue;const dup=G.entry.indexOf(h.d);if(dup>=0&&dup!==h.i)G.entry[dup]=null;G.entry[h.i]=h.d;G.hints.push(h.i)}}
 let dailyBusy=false;
+function loadRules(){
+ rpc('daily_rules',{}).then(r=>{
+  if(!r)return;
+  $('rWrong').textContent=`ניחוש שגוי: \u200E+${Math.round(r.wrong_pen_ms/1000)} שניות`;
+  $('rHint').textContent=r.max_hints?`${r.max_hints===1?'רמז אחד':r.max_hints+' רמזים'}: \u200E+${Math.round(r.hint_pen_ms/1000)} שניות`:'בלי רמזים';
+ }).catch(()=>{});
+}
 async function openDaily(go){
  if(dailyBusy)return;
  if(!save.nick){askNick('ready');return}
- if(!go&&!(save.daily&&save.daily.day===ilToday())){$('readyS').classList.remove('off');return}
+ if(!go&&!(save.daily&&save.daily.day===ilToday())){$('readyS').classList.remove('off');loadRules();return}
  if(dailyBusy)return;
  dailyBusy=true;$('dailyCard').classList.add('busy');
  try{
@@ -711,7 +781,7 @@ async function checkDaily(){
 }
 async function hintDaily(){
  G.busy=true;
- try{const r=await rpc('daily_hint',{p_player:save.pid,p_day:G.daily});applyHints(r.hints);if(G.hints.includes(G.active)){const f=nextFree(0);G.active=f<0?0:f}paint();buzz(15)}
+ try{const r=await rpc('daily_hint',{p_player:save.pid,p_day:G.daily});applyHints(r.hints);const fresh=(r.elims||[]).filter(d=>!G.burned.includes(d));fresh.forEach(d=>burn(d,true));if(fresh.length)toast(`רמז: הספרה ${fresh.join(', ')} לא בקוד`);if(G.hints.includes(G.active)){const f=nextFree(0);G.active=f<0?0:f}paint();buzz(15)}
  catch(err){toast(NET)}
  G.busy=false;
  if(G.entry.every(v=>v!==null))setTimeout(check,300);
@@ -799,7 +869,7 @@ function start(data){
  if(data&&data.view==='game'&&data.g&&typeof data.g.lv==='number'&&data.g.lv>=0){startLevel(data.g.lv,data.g)}
  else show('home');
 }
-window.claude?.hot?.snapshot?.(()=>({view,g:G&&!G.solved?{lv:G.lv,seed:G.seed,entry:G.entry,active:G.active,marks:G.marks,hints:G.hints,wrong:G.wrong,el:Date.now()-G.t0}:null}));
+window.claude?.hot?.snapshot?.(()=>({view,g:G&&!G.solved?{lv:G.lv,seed:G.seed,entry:G.entry,active:G.active,marks:G.marks,hints:G.hints,burned:G.burned,wrong:G.wrong,el:Date.now()-G.t0}:null}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
