@@ -82,6 +82,8 @@ def run(browser):
     ok('lock shows the code', pa.evaluate("[...document.querySelectorAll('#winLock .wd')].map(t=>t.textContent).join('')") == secret)
     pa.click('#nextBtn'); pa.wait_for_timeout(900)
     ok('leaderboard opens from the win screen', 'יהודה' in pa.inner_text('#bList'))
+    ok('leaderboard explains the current scoring rules', '20 שניות' in pa.text_content('#bRule') and '30 שניות' in pa.text_content('#bRule'), pa.text_content('#bRule'))
+    ok('your own row is marked (אני)', '(אני)' in pa.inner_text('#bList'))
 
     # ---------- player B: same nickname ----------
     cb = new_context(browser, viewport={'width': 390, 'height': 844})

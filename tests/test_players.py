@@ -95,7 +95,7 @@ def run(browser):
     pb.click('#pfBtn'); pb.wait_for_timeout(500)
     pb.click('#profS [data-act=restore]'); pb.wait_for_timeout(300)
     pb.fill('#restIn', 'ZZZZ-ZZZZ'); pb.click('#restGo'); pb.wait_for_timeout(1200)
-    ok('wrong code is refused', 'לא נמצא' in pb.text_content('#toast') and saved(pb)['pid'] != pid)
+    ok('wrong code is refused', 'לא נכון' in pb.text_content('#toast') and saved(pb)['pid'] != pid)
     pb.fill('#restIn', code.lower().replace('-', '')); pb.click('#restGo'); pb.wait_for_timeout(2500)
     s = saved(pb)
     ok('restore takes over the identity and name', s['pid'] == pid and s['nick'] == 'נועי', (s.get('pid'), s.get('nick')))

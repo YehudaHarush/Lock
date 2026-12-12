@@ -378,7 +378,7 @@ body.ingame .sbar{background:light-dark(var(--hero),var(--bg))}
     <div class="stats" id="pStats"></div>
     <div class="bk">
       <h3>גיבוי ושחזור</h3>
-      <p>הכוכבים נשמרים גם בשרת. עם קוד השחזור אפשר להחזיר את הכינוי וההתקדמות בכל מכשיר. אל תשתפו אותו.</p>
+      <p>הכוכבים נשמרים אוטומטית. עם קוד השחזור אפשר להחזיר את הכינוי וההתקדמות בכל מכשיר. אל תשתפו אותו.</p>
       <div id="pCode"></div>
       <button class="sec" data-act="restore">יש לי קוד שחזור</button>
     </div>
@@ -409,7 +409,7 @@ body.ingame .sbar{background:light-dark(var(--hero),var(--bg))}
     <h2>טבלת היום</h2>
     <p id="bSub"></p>
     <ol id="bList"></ol>
-    <p class="rule">ניקוד = זמן, ועוד 10 שניות לכל ניסיון שגוי ו-30 שניות לכל רמז</p>
+    <p class="rule" id="bRule">ניקוד = זמן, ועוד 20 שניות לכל ניחוש שגוי ו-30 שניות לכל רמז</p>
     <button class="pri" data-act="closeboard">סגירה</button>
     <button class="sec" data-act="editnick">שינוי כינוי</button>
   </div>
@@ -649,7 +649,7 @@ function check(){
 function miss(){
  buzz([40,40,40]);
  const sl=$('slots');sl.classList.remove('bad');void sl.offsetWidth;sl.classList.add('bad');
- toast(G.wrong===1?'לא נפתח. נסה שוב':`ניסיון ${G.wrong + 1}`);
+ toast(G.wrong===1?'לא נפתח. נסו שוב':`לא נפתח (${G.wrong} ניסיונות שגויים)`);
  const g=G;g.lock=true;
  setTimeout(()=>{g.lock=false;if(G!==g)return;sl.classList.remove('bad');G.entry=G.entry.map((v,i)=>G.hints.includes(i)?v:null);G.active=Math.max(0,nextFree(0));paint()},520);
 }
@@ -746,10 +746,10 @@ document.addEventListener('click',e=>{
  if(a==='hint')return hint();
  if(a==='restart'){
   if(G.solved||G.busy||G.lock)return;
-  if(!b.classList.contains('arm')){b.classList.add('arm');toast('הקש שוב כדי לאפס את השלב');clearTimeout(rstT);rstT=setTimeout(()=>b.classList.remove('arm'),2500);return}
+  if(!b.classList.contains('arm')){b.classList.add('arm');toast('הקישו שוב כדי לאפס את השלב');clearTimeout(rstT);rstT=setTimeout(()=>b.classList.remove('arm'),2500);return}
   clearTimeout(rstT);b.classList.remove('arm');
   G.entry=G.entry.map((v,i)=>G.hints.includes(i)?v:null);G.marks={};G.active=Math.max(0,nextFree(0));
-  paint();buzz(15);toast('השלב אופס, הזמן ממשיך');return;
+  paint();buzz(15);toast('השלב התחיל מחדש. הזמן ממשיך');return;
  }
  if(a==='slot'){const i=+b.dataset.i;if(G.solved||G.hints.includes(i))return;G.active=i;return paint()}
  if(a==='mark'){const d=b.dataset.d;if(G.burned.includes(+d)){toast(`הספרה ${d} נפסלה ברמז`);return}G.marks[d]=((G.marks[d]||0)+1)%3;buzz(8);return paint()}
@@ -791,6 +791,7 @@ const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const NET='אין חיבור לשרת. בדקו אינטרנט ונסו שוב';
 function applyHints(hs){for(const h of hs){if(G.hints.includes(h.i))continue;const dup=G.entry.indexOf(h.d);if(dup>=0&&dup!==h.i)G.entry[dup]=null;G.entry[h.i]=h.d;G.hints.push(h.i)}}
 // ---- players: profile, stats, recovery code, progress sync ----
+const SOON_MSG='זה עוד לא זמין. נסו שוב מאוחר יותר';
 const missingFn=m=>/does not exist|Could not find the function|PGRST202/.test(m);
 let syncT;
 function syncProgress(now){
@@ -838,11 +839,11 @@ async function openProfile(){
   $('pName').textContent=save.nick||'בלי כינוי';$('pAv').textContent=(save.nick||'?').trim().charAt(0)||'?';
   renderStats(p.stats);
   $('pMsg').textContent=!save.nick?'בחרו כינוי כדי להופיע בטבלת החידה היומית':p.stats.played?'':'עוד לא שיחקת בחידה היומית';
- }catch(err){$('pMsg').textContent=missingFn(String(err.message))?'הפרופיל יהיה זמין אחרי עדכון השרת':NET}
+ }catch(err){$('pMsg').textContent=missingFn(String(err.message))?SOON_MSG:NET}
 }
 async function makeCode(){
  try{const c=await rpc('player_code',{p_player:save.pid});save.code=fmtCode(c);save.reg=1;store();renderCode();syncProgress(true);toast('נוצר קוד שחזור. שמרו אותו')}
- catch(err){toast(missingFn(String(err.message))?'הגיבוי יעבוד אחרי עדכון השרת':NET)}
+ catch(err){toast(missingFn(String(err.message))?SOON_MSG:NET)}
 }
 async function doRestore(){
  const code=fmtCode($('restIn').value);
@@ -856,7 +857,7 @@ async function doRestore(){
   save=Object.assign(save,{pid:r.player_id,nick:r.nickname||save.nick,code,reg:1,done,prog,daily:null});
   store();$('restS').classList.add('off');$('profS').classList.add('off');
   renderHome();syncProgress(true);toast(`שוחזר: ${r.nickname||'הפרופיל שלך'}`);
- }catch(err){const m=String(err.message);toast(m.includes('bad code')?'הקוד לא נמצא':missingFn(m)?'השחזור יעבוד אחרי עדכון השרת':NET)}
+ }catch(err){const m=String(err.message);toast(m.includes('bad code')?'הקוד לא נכון. בדקו אותו ונסו שוב':missingFn(m)?SOON_MSG:NET)}
  finally{$('restGo').disabled=false}
 }
 let dailyBusy=false;
@@ -864,6 +865,7 @@ function loadRules(){
  rpc('daily_rules',{}).then(r=>{
   if(!r)return;
   $('rWrong').textContent=`ניחוש שגוי: \u200E+${Math.round(r.wrong_pen_ms/1000)} שניות`;
+  $('bRule').textContent=`ניקוד = זמן, ועוד ${Math.round(r.wrong_pen_ms/1000)} שניות לכל ניחוש שגוי ו-${Math.round(r.hint_pen_ms/1000)} שניות לכל רמז`;
   $('rHint').textContent=r.max_hints?`${r.max_hints===1?'רמז אחד':r.max_hints+' רמזים'}: \u200E+${Math.round(r.hint_pen_ms/1000)} שניות`:'בלי רמזים';
  }).catch(()=>{});
 }
@@ -889,10 +891,10 @@ function askNick(next,msg){
 }
 async function saveNick(){
  const v=$('nickIn').value.trim().slice(0,16);
- if(v.length<2){toast('לפחות 2 תווים');return}
+ if(v.length<2){toast('הכינוי צריך לפחות 2 תווים');return}
  if(nickNext==='edit'){ // rename on the server: updates every leaderboard
   try{const r=await rpc('player_rename',{p_player:save.pid,p_name:v});save.nick=r.nickname;save.reg=1;store();$('nickS').classList.add('off');renderHome();toast('הכינוי עודכן')}
-  catch(err){const m=String(err.message);if(m.includes('name taken'))$('nickMsg').textContent='הכינוי הזה כבר תפוס. בחרו אחר';else toast(missingFn(m)?'שינוי כינוי יעבוד אחרי עדכון השרת':NET)}
+  catch(err){const m=String(err.message);if(m.includes('name taken'))$('nickMsg').textContent='הכינוי הזה כבר תפוס. בחרו אחר';else toast(missingFn(m)?SOON_MSG:NET)}
   return;
  }
  save.nick=v;store();$('nickS').classList.add('off');
@@ -918,12 +920,12 @@ async function hintDaily(){
 }
 async function openBoard(){
  const day=(save.daily&&save.daily.day===ilToday())?save.daily.day:ilToday();
- $('bSub').textContent='טוען…';$('bList').innerHTML='';$('boardS').classList.remove('off');
+ $('bSub').textContent='טוען…';loadRules();$('bList').innerHTML='';$('boardS').classList.remove('off');
  try{
   const b=await rpc('daily_board',{p_player:save.pid,p_day:day});
   const solved=b.rows.length;syncRank(b);
   $('bSub').textContent=`${b.players} שיחקו היום · ${solved} פתרו`;
-  $('bList').innerHTML=solved?b.rows.map(r=>`<li class="${r.me?'me':''} ${r.rank<=3?'p'+r.rank:''}"><span class="rn">${esc(r.rank)}</span><span class="nm"><b>${esc(r.nickname)}${r.me?' (אתה)':''}</b><small>${r.wrong||r.hints?[r.wrong?(r.wrong==1?'ניחוש שגוי אחד':`${esc(r.wrong)} ניחושים שגויים`):'',r.hints?(r.hints==1?'רמז אחד':`${esc(r.hints)} רמזים`):''].filter(Boolean).join(' · '):'בלי קנסות'}</small></span><span class="tm">${fmt(r.score_ms)}</span></li>`).join(''):'<li class="empty">עוד אף אחד לא פתר היום. תהיה הראשון.</li>';
+  $('bList').innerHTML=solved?b.rows.map(r=>`<li class="${r.me?'me':''} ${r.rank<=3?'p'+r.rank:''}"><span class="rn">${esc(r.rank)}</span><span class="nm"><b>${esc(r.nickname)}${r.me?' (אני)':''}</b><small>${r.wrong||r.hints?[r.wrong?(r.wrong==1?'ניחוש שגוי אחד':`${esc(r.wrong)} ניחושים שגויים`):'',r.hints?(r.hints==1?'רמז אחד':`${esc(r.hints)} רמזים`):''].filter(Boolean).join(' · '):'בלי קנסות'}</small></span><span class="tm">${fmt(r.score_ms)}</span></li>`).join(''):'<li class="empty">עוד אף אחד לא פתר היום. אפשר להיות הראשונים.</li>';
  }catch(err){$('bSub').textContent=NET}
 }
 function syncRank(b){const me=b.rows.find(r=>r.me);if(me&&save.daily&&save.daily.day===b.day&&save.daily.finished&&save.daily.rank!==me.rank){save.daily.rank=me.rank;store();renderDaily()}}
