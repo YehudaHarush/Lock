@@ -13,7 +13,8 @@ A minimal logic-puzzle game for mobile, in Hebrew. Each puzzle shows a few guess
 - **40 levels** in four tiers: Easy and Medium (3-digit codes), then Hard and Expert (4-digit codes)
 - **Random challenge**: a new Expert puzzle every time
 - **Daily puzzle**: everyone gets the same puzzle each day, with a shared leaderboard
-- **Stars** from 1 to 3, based on hints used and wrong attempts. Replay any level to improve your score.
+- **One hint per level**: it rules out a digit that isn't in the code, for good (it can't be undone, even by resetting the level)
+- **Stars** from 1 to 3, based on the hint and wrong attempts. Replay any level to improve your score.
 - **Digit marking**: tap a digit to mark it as "not in the code" or "in the code"
 - **Installable PWA**: full screen, home-screen icon, works offline (the daily puzzle needs a connection)
 - Light and dark themes
@@ -35,9 +36,12 @@ A seeded random generator makes this deterministic, so a given level number alwa
 
 - `daily_puzzles`: each day's clues and answer, locked with RLS and readable only by the functions below
 - `daily_runs`: one attempt per player per day, timed on the server, with nicknames unique per day
-- RPC functions: `daily_start`, `daily_check`, `daily_hint`, `daily_board`
+- `daily_settings`: the current rules (hints allowed, hint and wrong-guess penalties), one row you can update
+- RPC functions: `daily_start`, `daily_check`, `daily_hint`, `daily_board`, `daily_rules`
 
-The clues are sent only once the timer starts. Guesses are checked on the server, and the server keeps the time. Score = time + 10 s per wrong guess + 30 s per hint.
+The clues are sent only once the timer starts. Guesses are checked on the server, and the server keeps the time. Score = time + penalties. Each run keeps the rules it started with, so changing the rules never changes older days. Current rules: one hint (+30 s), +20 s per wrong guess.
+
+Database changes for a live project are in `db/migrations/`; `db/schema.sql` is the full schema for a new project.
 
 To set it up, run `schema.sql` once in the Supabase SQL Editor. The project URL and the publishable key are set at the top of the daily section in `index.html`.
 

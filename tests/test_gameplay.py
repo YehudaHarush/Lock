@@ -73,17 +73,32 @@ def run(browser):
     ok('typed code restored after reload', slots(pg) == '0', slots(pg))
     ok('clock continues after reload', pg.text_content('#gClock') >= '0:01', pg.text_content('#gClock'))
 
-    # hint
+    # hint: rules out one digit, for good
+    ok('one hint per level', pg.text_content('#hintN') == '1')
     pg.click('#hintBtn'); pg.wait_for_timeout(300)
-    s = saved(pg)['prog']['1']; hi = s['hints'][0]
-    ok('hint reveals the right digit in its place', s['entry'][hi] == int(ANS[1][hi]), s)
-    ok('hint counter goes down', pg.text_content('#hintN') == '1')
+    s = saved(pg)['prog']['1']; burned = s.get('burned', [])
+    ok('hint rules out exactly one digit', len(burned) == 1, s)
+    b = burned[0] if burned else -1
+    ok('the ruled-out digit is not in the code', str(b) not in ANS[1], (b, ANS[1]))
+    is_burned = f"document.querySelector('.k[data-d=\"{b}\"]').classList.contains('m3')"
+    ok('ruled-out digit is marked on the keypad', pg.evaluate(is_burned))
+    ok('hint counter at zero and dimmed', pg.text_content('#hintN') == '0' and pg.evaluate("document.getElementById('hintBtn').classList.contains('dim')"))
+    pg.click('#hintBtn'); pg.wait_for_timeout(200)
+    ok('a second hint is refused', len(saved(pg)['prog']['1']['burned']) == 1)
+    before = slots(pg); key(pg, str(b))
+    ok('ruled-out digit cannot be typed', slots(pg) == before, (before, slots(pg)))
+    if pg.locator(f'.t[data-d="{b}"]').count():
+        pg.click(f'.t[data-d="{b}"] >> nth=0')
+        ok('tapping it on a clue does not change it', pg.evaluate(f"document.querySelector('.t[data-d=\"{b}\"]').classList.contains('m3')"))
+    pg.click('#rstBtn'); pg.click('#rstBtn'); pg.wait_for_timeout(200)
+    ok('level reset keeps the ruled-out digit', pg.evaluate(is_burned) and saved(pg)['prog']['1']['burned'] == [b])
+    pg.reload(); pg.wait_for_timeout(500); pg.click('[data-lv="1"]'); pg.wait_for_timeout(500)
+    ok('reload keeps the ruled-out digit', pg.evaluate(is_burned) and pg.text_content('#hintN') == '0')
 
     # solve: 1 hint -> 2 stars
     pg.click('[data-act=clear]')
-    for i, d in enumerate(ANS[1]):
-        if i != hi:
-            key(pg, d)
+    for d in ANS[1]:
+        key(pg, d)
     pg.wait_for_timeout(1800)
     ok('win sheet appears', 'off' not in pg.get_attribute('#win', 'class'))
     ok('2 stars saved after one hint', saved(pg)['done'].get('1') == 2, saved(pg)['done'])
@@ -95,7 +110,7 @@ def run(browser):
     pg.click('.gh [data-act=home]'); pg.wait_for_timeout(500)
     ok('level 2 open, level 3 locked', pg.evaluate("!!document.querySelector('[data-lv=\"2\"]') && !document.querySelector('[data-lv=\"3\"]')"))
     pg.click('[data-lv="1"]'); pg.wait_for_timeout(500)
-    ok('replay starts clean', slots(pg) == '' and pg.text_content('#hintN') == '2')
+    ok('replay starts clean', slots(pg) == '' and pg.text_content('#hintN') == '1')
     for d in ANS[1]:
         key(pg, d)
     pg.wait_for_timeout(1500)
@@ -107,7 +122,7 @@ def run(browser):
     pg.keyboard.press('0'); pg.keyboard.press('9'); pg.keyboard.press('Backspace')
     ok('keyboard digits and Backspace', slots(pg) == '0', slots(pg))
     pg.click('#hintBtn'); pg.wait_for_timeout(150); pg.click('#hintBtn'); pg.wait_for_timeout(600)
-    ok('hints stop at digits minus one', len(saved(pg)['prog'].get('2', {}).get('hints', [])) == 2 or saved(pg)['done'].get('2'))
+    ok('two taps still give one hint', len(saved(pg)['prog'].get('2', {}).get('burned', [])) == 1)
     ok('hint button dims at zero', pg.evaluate("document.getElementById('hintBtn').classList.contains('dim')"))
     pg.click('.gh [data-act=home]'); pg.wait_for_timeout(400)
 
@@ -136,6 +151,17 @@ def run(browser):
     visible = pg.evaluate("!document.getElementById('instCard').hidden")
     pg.click('[data-act=instx]'); pg.reload(); pg.wait_for_timeout(400)
     ok('install card stays dismissed', visible and pg.evaluate("document.getElementById('instCard').hidden"))
+
+    # the hint prefers digits you have not ruled out yourself (level 1: code 042, clue 738 has no correct digits)
+    pg.evaluate("localStorage.setItem('lockpuzzle.v1',JSON.stringify({done:{},cur:1,seenHelp:1,prog:{},lvv:2,pid:'"+pid+"'}))")
+    picks = []
+    for _ in range(6):
+        pg.evaluate("const s=JSON.parse(localStorage.getItem('lockpuzzle.v1'));s.prog['1']={entry:[null,null,null],marks:{1:1,5:1,6:1},hints:[],burned:[],wrong:0,el:0};localStorage.setItem('lockpuzzle.v1',JSON.stringify(s))")
+        pg.reload(); pg.wait_for_timeout(300); pg.click('[data-lv="1"]'); pg.wait_for_timeout(400)
+        pg.click('#hintBtn'); pg.wait_for_timeout(200)
+        picks.append(saved(pg)['prog']['1']['burned'])
+        pg.click('.gh [data-act=home]'); pg.wait_for_timeout(200)
+    ok('hint skips digits you already ruled out', all(p == [9] for p in picks), picks)
 
     # saved stars from before the reorder move with their puzzles
     pg.evaluate("localStorage.setItem('lockpuzzle.v1',JSON.stringify({done:{'1':3,'11':2,'18':1},cur:1,seenHelp:1,prog:{},pid:'"+pid+"'}))")
