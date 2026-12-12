@@ -323,6 +323,9 @@ body.ingame .sbar{background:light-dark(var(--hero),var(--bg))}
 .ready p{color:var(--ink);margin:0 0 14px;line-height:1.5}
 .rl{list-style:none;padding:0;margin:0 0 20px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .rl li{background:var(--card);border-radius:12px;padding:6px 12px;font-size:14px;color:var(--mute)}
+.pri.danger{background:var(--red)}
+.pri:disabled{opacity:.35;cursor:not-allowed}
+.rw{color:var(--ink)!important;margin:-10px 0 8px!important}
 .brd .rule{font-size:13px;color:var(--mute);margin:-8px 0 14px}
 </style>
 <div class="sheet off" id="nickS" data-act="closenick">
@@ -341,6 +344,16 @@ body.ingame .sbar{background:light-dark(var(--hero),var(--bg))}
     <ul class="rl"><li>ניסיון אחד ביום</li><li id="rWrong">ניחוש שגוי: ‎+20 שניות</li><li id="rHint">רמז אחד: ‎+30 שניות</li></ul>
     <button class="pri" data-act="godaily">התחל</button>
     <button class="sec" data-act="closeready">לא עכשיו</button>
+  </div>
+</div>
+<div class="sheet off" id="resetS" data-act="closereset">
+  <div class="sc nick">
+    <h2>לאפס את ההתקדמות?</h2>
+    <p>כל הכוכבים והשלבים שפתחת יימחקו, ואי אפשר לשחזר אותם. החידה היומית והכינוי נשארים.</p>
+    <p class="rw">כדי לאשר, כתבו <b>איפוס</b></p>
+    <input id="resetIn" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="איפוס" aria-label="כתבו איפוס כדי לאשר">
+    <button class="pri danger" id="resetGo" data-act="doreset" disabled>אפס את ההתקדמות</button>
+    <button class="sec" data-act="closereset">ביטול</button>
   </div>
 </div>
 <div class="sheet off" id="boardS" data-act="closeboard">
@@ -644,7 +657,16 @@ function win(res){
 
 function openHelp(){$('helpS').classList.remove('off')}
 
-let armT,rstT;
+let rstT;
+// Wiping progress needs the word typed out, so it can't happen by a stray tap
+const RESET_WORD='איפוס';
+const resetOk=()=>$('resetIn').value.trim()===RESET_WORD;
+function doReset(){
+ if(!resetOk())return;
+ save={done:{},cur:1,seenHelp:1,prog:{},lvv:2,pid:save.pid,nick:save.nick,daily:save.daily};store();
+ $('resetS').classList.add('off');$('resetIn').blur();renderHome();toast('ההתקדמות אופסה');
+}
+document.addEventListener('input',e=>{if(e.target.id==='resetIn')$('resetGo').disabled=!resetOk()});
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b)return;
  const a=b.dataset.act;
@@ -655,15 +677,13 @@ document.addEventListener('click',e=>{
  if(a==='savenick')return saveNick();
  if(a==='editnick'){$('boardS').classList.add('off');return askNick('edit')}
  if(a==='godaily'){$('readyS').classList.add('off');return openDaily(true)}
- if(a==='closenick'||a==='closeboard'||a==='closeready'){const sh=b.closest('.sheet');if(b.classList.contains('sheet')&&e.target!==b)return;sh.classList.add('off');return}
+ if(a==='closenick'||a==='closeboard'||a==='closeready'||a==='closereset'){const sh=b.closest('.sheet');if(b.classList.contains('sheet')&&e.target!==b)return;sh.classList.add('off');return}
  if(a==='home'){$('winLock').classList.remove('open');if(G&&!G.solved){G.el=Date.now()-G.t0;persist()}return show('home')}
  if(a==='cont'){const n=firstOpen();return startLevel(n>TOTAL?0:n)}
  if(a==='play')return startLevel(+b.dataset.lv);
  if(a==='random')return startLevel(0);
- if(a==='reset'){
-  if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='להקיש שוב לאישור';clearTimeout(armT);armT=setTimeout(()=>{b.classList.remove('arm');b.textContent='איפוס התקדמות'},3000);return}
-  save={done:{},cur:1,seenHelp:1,prog:{},lvv:2,pid:save.pid,nick:save.nick,daily:save.daily};store();b.classList.remove('arm');b.textContent='איפוס התקדמות';renderHome();toast('ההתקדמות אופסה');return;
- }
+ if(a==='reset'){$('resetIn').value='';$('resetGo').disabled=true;$('resetS').classList.remove('off');setTimeout(()=>$('resetIn').focus(),350);return}
+ if(a==='doreset')return doReset();
  if(a==='next'){$('win').classList.add('off');$('winLock').classList.remove('open');const n=G.lv===0||G.lv===TOTAL?0:G.lv+1;return setTimeout(()=>startLevel(n),200)}
  if(!G)return;
  if(a==='key')return press(+b.dataset.d);
@@ -684,6 +704,7 @@ let lpT,lpFired=false;
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.k'))e.preventDefault()});
 document.addEventListener('keydown',e=>{
  if(e.key==='Enter'&&document.activeElement&&document.activeElement.id==='nickIn'){saveNick();return}
+ if(e.key==='Enter'&&document.activeElement&&document.activeElement.id==='resetIn'){doReset();return}
  if(view!=='game'||!G)return;
  if(/^[0-9]$/.test(e.key))press(+e.key);
  else if(e.key==='Backspace')del();

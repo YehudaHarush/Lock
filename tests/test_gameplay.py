@@ -143,7 +143,19 @@ def run(browser):
     ok('star total shown', pg.text_content('#totStars').startswith('120'), pg.text_content('#totStars'))
 
     # progress reset
-    pg.click('#resetBtn'); pg.click('#resetBtn'); pg.wait_for_timeout(300)
+    pg.click('#resetBtn'); pg.wait_for_timeout(400)
+    ok('reset asks for confirmation', 'off' not in pg.get_attribute('#resetS', 'class') and pg.is_disabled('#resetGo'))
+    pg.fill('#resetIn', 'אפס'); pg.wait_for_timeout(100)
+    ok('wrong word keeps the button disabled', pg.is_disabled('#resetGo'))
+    pg.keyboard.press('Enter'); pg.wait_for_timeout(200)
+    ok('Enter with the wrong word does nothing', bool(saved(pg)['done']))
+    pg.click('#resetS .sec'); pg.wait_for_timeout(300)
+    ok('cancel keeps progress', 'off' in pg.get_attribute('#resetS', 'class') and bool(saved(pg)['done']))
+    pg.click('#resetBtn'); pg.wait_for_timeout(400)
+    ok('the box starts empty again', pg.input_value('#resetIn') == '')
+    pg.fill('#resetIn', ' איפוס '); pg.wait_for_timeout(100)
+    ok('typing the word enables the button', not pg.is_disabled('#resetGo'))
+    pg.click('#resetGo'); pg.wait_for_timeout(300)
     s = saved(pg)
     ok('progress reset clears stars and keeps the player id', s['done'] == {} and s['pid'] == pid)
 
