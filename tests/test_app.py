@@ -1,5 +1,5 @@
 """App files, offline play, and layout on phone and tablet sizes in light and dark."""
-from common import BASE, Api, ok, reset_runs
+from common import BASE, Api, ok, reset_runs, new_context, API
 
 FILES = ['manifest.webmanifest', 'sw.js', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
          'rubik-hebrew.woff2', 'rubik-latin.woff2']
@@ -7,8 +7,9 @@ SIZES = [(320, 568), (375, 667), (390, 844), (430, 932), (768, 1024)]
 
 
 def run(browser):
+    API.offline = False; API.delay = 0
     # files and offline
-    ctx = browser.new_context()
+    ctx = new_context(browser)
     pg = ctx.new_page()
     m = pg.request.get(BASE + 'manifest.webmanifest').json()
     ok('manifest is valid', m['display'] == 'standalone' and len(m['icons']) == 3)
@@ -32,11 +33,11 @@ def run(browser):
     ctx.close()
 
     # layouts: home and the 7-clue daily puzzle (the tallest screen)
-    api = Api()
+    api = API
     for w, h in SIZES:
         for theme in ['light', 'dark']:
             reset_runs()
-            c = browser.new_context(viewport={'width': w, 'height': h}, color_scheme=theme)
+            c = new_context(browser, viewport={'width': w, 'height': h}, color_scheme=theme)
             pg = c.new_page(); pg.route('**/rest/v1/rpc/**', api)
             errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
             pg.goto(BASE); pg.wait_for_timeout(400)

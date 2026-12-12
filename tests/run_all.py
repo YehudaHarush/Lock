@@ -16,6 +16,7 @@ import common
 import test_app
 import test_daily
 import test_gameplay
+import test_players
 
 ROOT = os.path.dirname(common.HERE)
 
@@ -42,7 +43,7 @@ def main():
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch()
-            for name, suite in [('Gameplay', test_gameplay), ('Daily puzzle', test_daily), ('App and layout', test_app)]:
+            for name, suite in [('Gameplay', test_gameplay), ('Daily puzzle', test_daily), ('App and layout', test_app), ('Players', test_players)]:
                 print(f'\n=== {name} ===', flush=True)
                 try:
                     suite.run(browser)

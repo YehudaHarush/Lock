@@ -1,5 +1,5 @@
 """Daily puzzle against the real SQL functions: start, wrong guess, hint, resume, win, leaderboard, permissions."""
-from common import BASE, Api, db, key, ok, reset_runs, slots
+from common import BASE, Api, db, key, ok, reset_runs, slots, new_context, API
 
 
 def run_row(pid):
@@ -12,11 +12,11 @@ def run(browser):
     reset_runs()
     with db() as c:
         secret, clues = c.execute("select secret, clues from daily_puzzles where day=il_today()").fetchone()
-    api = Api()
+    api = API
     errs = []
 
     # ---------- player A ----------
-    ca = browser.new_context(viewport={'width': 390, 'height': 844})
+    ca = new_context(browser, viewport={'width': 390, 'height': 844})
     pa = ca.new_page(); pa.on('pageerror', lambda e: errs.append(str(e)))
     pa.route('**/rest/v1/rpc/**', api)
     pa.goto(BASE); pa.wait_for_timeout(500)
@@ -82,9 +82,11 @@ def run(browser):
     ok('lock shows the code', pa.evaluate("[...document.querySelectorAll('#winLock .wd')].map(t=>t.textContent).join('')") == secret)
     pa.click('#nextBtn'); pa.wait_for_timeout(900)
     ok('leaderboard opens from the win screen', 'יהודה' in pa.inner_text('#bList'))
+    ok('leaderboard explains the current scoring rules', '20 שניות' in pa.text_content('#bRule') and '30 שניות' in pa.text_content('#bRule'), pa.text_content('#bRule'))
+    ok('your own row is marked (אני)', '(אני)' in pa.inner_text('#bList'))
 
     # ---------- player B: same nickname ----------
-    cb = browser.new_context(viewport={'width': 390, 'height': 844})
+    cb = new_context(browser, viewport={'width': 390, 'height': 844})
     pb = cb.new_page(); pb.on('pageerror', lambda e: errs.append(str(e)))
     pb.route('**/rest/v1/rpc/**', api)
     pb.goto(BASE); pb.wait_for_timeout(500)
@@ -106,7 +108,7 @@ def run(browser):
     ok('home card shows the updated rank', pa.text_content('#dailyGo') == 'הטבלה' and 'מקום 2' in pa.text_content('#dSub'), pa.text_content('#dSub'))
     pa.click('.dc'); pa.wait_for_timeout(1000)
     ok('a finished player gets the board, not a second try', 'off' not in pa.get_attribute('#boardS', 'class') and run_row(pid_a)['wrong'] == 1)
-    pa.click('[data-act=editnick]'); pa.wait_for_timeout(300)
+    pa.click('#boardS [data-act=editnick]'); pa.wait_for_timeout(300)
     ok('change nickname is prefilled', pa.input_value('#nickIn') == 'יהודה')
 
     # ---------- direct database access as the public key ----------
@@ -125,8 +127,9 @@ def run(browser):
     # ---------- a run that started before the update (old rules, old-style hint) ----------
     old_pid = 'dddddddd-0000-4000-8000-000000000001'
     with db() as c:
+        c.execute("insert into players(player_id,nickname) values (%s,'ותיק')", (old_pid,))
         c.execute("insert into daily_runs(day,player_id,nickname,started_at,hints,max_hints,hint_pen_ms,wrong_pen_ms) values (il_today(),%s,'ותיק',now()-interval '1 min','{1}',3,30000,10000)", (old_pid,))
-    co = browser.new_context(viewport={'width': 390, 'height': 844})
+    co = new_context(browser, viewport={'width': 390, 'height': 844})
     co.add_init_script("localStorage.setItem('lockpuzzle.v1',JSON.stringify({done:{},cur:1,seenHelp:1,prog:{},lvv:2,pid:'" + old_pid + "',nick:'ותיק'}))")
     po = co.new_page(); po.on('pageerror', lambda e: errs.append(str(e))); po.route('**/rest/v1/rpc/**', api)
     po.goto(BASE); po.wait_for_timeout(400); po.click('.dc'); po.wait_for_timeout(300)
@@ -138,13 +141,14 @@ def run(browser):
     co.close()
 
     # ---------- offline ----------
-    cc = browser.new_context(viewport={'width': 390, 'height': 844})
+    cc = new_context(browser, viewport={'width': 390, 'height': 844})
     pc = cc.new_page(); pc.route('**/rest/v1/rpc/**', api)
     pc.goto(BASE); pc.wait_for_timeout(400); api.offline = True
     pc.click('.dc'); pc.fill('#nickIn', 'מאיה'); pc.click('[data-act=savenick]'); pc.wait_for_timeout(300)
     pc.click('[data-act=godaily]'); pc.wait_for_timeout(800)
     ok('offline: message shown, stays on home', 'אין חיבור' in pc.text_content('#toast') and pc.evaluate("document.getElementById('home').className") == 'scr')
 
+    api.offline = False
     ok('no script errors (daily)', not errs, errs)
     for c in (ca, cb, cc):
         c.close()
