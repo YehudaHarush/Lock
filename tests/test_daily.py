@@ -127,6 +127,7 @@ def run(browser):
     # ---------- a run that started before the update (old rules, old-style hint) ----------
     old_pid = 'dddddddd-0000-4000-8000-000000000001'
     with db() as c:
+        c.execute("insert into players(player_id,nickname) values (%s,'ותיק')", (old_pid,))
         c.execute("insert into daily_runs(day,player_id,nickname,started_at,hints,max_hints,hint_pen_ms,wrong_pen_ms) values (il_today(),%s,'ותיק',now()-interval '1 min','{1}',3,30000,10000)", (old_pid,))
     co = new_context(browser, viewport={'width': 390, 'height': 844})
     co.add_init_script("localStorage.setItem('lockpuzzle.v1',JSON.stringify({done:{},cur:1,seenHelp:1,prog:{},lvv:2,pid:'" + old_pid + "',nick:'ותיק'}))")

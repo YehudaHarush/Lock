@@ -16,7 +16,7 @@ def run(browser):
     ANS = answers()
     errs = []
     with db() as c:
-        c.execute("truncate players; truncate daily_runs")
+        c.execute("truncate daily_runs, players")
 
     # ---------- device A: a new visitor ----------
     ca = new_context(browser, viewport={'width': 390, 'height': 844})
@@ -137,6 +137,21 @@ def run(browser):
     ok('stars do not come back after reset', saved(pa)['done'] == {}, saved(pa)['done'])
     ok('reset keeps the name and code', bool(saved(pa).get('nick')) and bool(saved(pa).get('code')), (saved(pa).get('nick'), saved(pa).get('code')))
 
+    # ---------- deleting a player removes their runs (foreign key, on delete cascade) ----------
+    with db() as c:
+        before = c.execute("select count(*) from daily_runs where player_id='aaaaaaaa-1111-4000-8000-000000000001'").fetchone()[0]
+        c.execute("delete from players where player_id='aaaaaaaa-1111-4000-8000-000000000001'")
+        after = c.execute("select count(*) from daily_runs where player_id='aaaaaaaa-1111-4000-8000-000000000001'").fetchone()[0]
+        board = c.execute("select public.daily_board(null, il_today()-3)").fetchone()[0]
+    ok('deleting a player deletes their runs', before == 1 and after == 0, (before, after))
+    ok('and they leave the leaderboard', all(r['nickname'] != 'Dani' for r in board['rows']), board['rows'])
+    with db() as c:
+        try:
+            c.execute("insert into daily_runs(day,player_id,nickname) values (il_today(),'12345678-0000-4000-8000-000000000000','x1')")
+            ok('a run needs an existing player', False)
+        except Exception as e:
+            ok('a run needs an existing player', 'foreign key' in str(e))
+
     # ---------- privacy ----------
     with db() as c:
         c.execute('set role anon')
@@ -148,4 +163,4 @@ def run(browser):
     ok('no script errors (players)', not errs, errs)
     ca.close(); cc.close()
     with db() as c:
-        c.execute("truncate players; truncate daily_runs")
+        c.execute("truncate daily_runs, players")

@@ -36,7 +36,7 @@ A seeded random generator makes this deterministic, so a given level number alwa
 `schema.sql` creates the following:
 
 - `daily_puzzles`: each day's clues and answer, locked with RLS and readable only by the functions below
-- `daily_runs`: one attempt per player per day, timed on the server, with nicknames unique per day
+- `daily_runs`: one attempt per player per day, timed on the server; `player_id` references `players` with `on delete cascade`
 - `players`: one row per player: nickname (unique), saved stars, and a hash of the recovery code
 - `daily_settings`: the current rules (hints allowed, hint and wrong-guess penalties), one row you can update
 - RPC functions: `daily_start`, `daily_check`, `daily_hint`, `daily_board`, `daily_rules`, `player_profile`, `player_rename`, `player_code`, `player_restore`, `progress_save`, `progress_reset`
