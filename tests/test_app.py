@@ -28,7 +28,9 @@ def run(browser):
     ctx.set_offline(True); pg.reload(); pg.wait_for_timeout(1000)
     ok('opens offline', pg.title() == 'פתח את המנעול' and pg.is_visible('#contBtn'))
     ok('font available offline', pg.evaluate("document.fonts.check('600 20px Rubik','שלב')"))
-    pg.click('[data-lv="1"]'); pg.wait_for_timeout(500)
+    pg.click('[data-lv="1"]'); pg.wait_for_timeout(700)
+    ok('tutorial works offline', pg.text_content('#gLv') == 'הדרכה')
+    pg.click('#cbSkip'); pg.wait_for_timeout(600)
     ok('levels playable offline', pg.evaluate("document.querySelectorAll('.clue').length") == 5)
     ctx.close()
 

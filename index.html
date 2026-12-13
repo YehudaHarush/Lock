@@ -113,6 +113,8 @@ body.ingame .sbar{background:light-dark(var(--hero),var(--bg))}
 .ic2 .go{height:40px;padding:0 16px;border-radius:12px;background:var(--blue);color:#fff;font-weight:600;font-size:15px}
 .ic2 .x{width:32px;height:32px;margin-inline-start:-4px;color:var(--mute);font-size:20px;line-height:1}
 .inst[hidden]{display:none}
+.tic{width:52px;height:52px;border-radius:13px;background:var(--blue);display:grid;place-items:center;box-shadow:0 4px 10px rgba(20,40,160,.25)}
+.tic svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}
 </style>
   <div class="inst" id="instCard" hidden>
     <div class="ic2">
@@ -144,6 +146,13 @@ body.ingame .sbar{background:light-dark(var(--hero),var(--bg))}
       <span class="go2" id="dailyGo">שחק</span>
     </button>
     <button class="dlb" data-act="board">טבלת הדירוג של היום</button>
+  </div>
+  <div class="inst" id="tutCard" hidden>
+    <div class="ic2">
+      <span class="tic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17.2v.1"/></svg></span>
+      <div><b>הדרכה של דקה</b><small>איך מסמנים ספרות ופותרים שלב</small></div>
+      <div style="display:flex;align-items:center;gap:4px"><button class="go" data-act="tutorial">להדרכה</button><button class="x" data-act="tutx" aria-label="סגירה">×</button></div>
+    </div>
   </div>
   <div class="lv" id="levels"></div>
   <div class="lv" style="padding-top:0">
@@ -290,6 +299,7 @@ body.ingame .sbar{background:light-dark(var(--hero),var(--bg))}
       <li><span class="ic" style="color:var(--red);text-decoration:line-through">4</span><span>רמז פוסל ספרה אחת שלא נמצאת בקוד. יש רמז אחד בכל שלב, הוא עולה כוכב, ואי אפשר לבטל אותו.</span></li>
     </ol>
     <button class="pri" data-act="closehelp">הבנתי</button>
+    <button class="sec tutb" data-act="tutorial">להדרכה צעד אחרי צעד</button>
   </div>
 </div>
 <style>
@@ -418,6 +428,26 @@ body.ingame .sbar{background:light-dark(var(--hero),var(--bg))}
   </div>
 </div>
 <div class="toast" id="toast"></div>
+<div id="coach" class="off" aria-live="polite"><div id="spot"></div><div id="cb" role="dialog"><p id="cbT"></p><div class="cbb"><span id="cbC"></span><button id="cbSkip" data-tut="skip">דלג</button><button id="cbN" data-tut="next">הבא</button></div></div></div>
+<style>
+#coach{position:fixed;inset:0;z-index:19;pointer-events:none}
+#coach.off{display:none}
+#spot{position:absolute;border-radius:20px;box-shadow:0 0 0 200vmax rgba(6,8,22,.64);transition:left .35s,top .35s,width .35s,height .35s}
+#spot::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2.5px var(--gold)}
+#spot.none::after{display:none}
+#spot.nudge::after{animation:ndg .45s}
+@keyframes ndg{50%{box-shadow:inset 0 0 0 6px var(--gold)}}
+#cb{position:absolute;left:50%;transform:translateX(-50%);width:min(350px,calc(100vw - 28px));background:var(--bg);color:var(--ink);border-radius:20px;padding:16px 16px 12px;box-shadow:0 14px 44px rgba(0,0,0,.35);pointer-events:auto;text-align:start;font-size:15.5px;line-height:1.5;animation:rise .3s both}
+#cb.mid{top:50%;transform:translate(-50%,-50%)}
+#cbT b{font-weight:600}
+#cbT .tb{color:var(--blue)}#cbT .tg{color:light-dark(#a86a00,#f6b72c)}
+.cbb{display:flex;align-items:center;gap:6px;margin-top:12px}
+#cbC{color:var(--mute);font-size:13px;margin-inline-end:auto;font-variant-numeric:tabular-nums}
+#cbSkip{height:40px;padding:0 12px;color:var(--mute);font-weight:500;font-size:15px}
+#cbN{height:40px;padding:0 18px;border-radius:12px;background:var(--blue);color:#fff;font-weight:600;font-size:15px}
+body.tut .clock{visibility:hidden}
+.tutb{color:var(--blue)}
+</style>
 
 <style>
 @media(max-width:374px){.ib{width:38px}.gh{gap:2px}.gt{gap:6px}.gt b{font-size:17px}.coderow .cl svg{display:none}.keys .k{height:44px}.board .clue{padding:8px 10px;gap:8px}.board .ct{font-size:13.5px}.tiles .t{width:36px;height:36px}}
@@ -502,8 +532,8 @@ const $=id=>document.getElementById(id);
 const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>';
 const LOCKI='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 // major.minor.patch: bump with CACHE in sw.js on every release (a test checks they match).
-// 1.0.0 launch · 1.1.0 colored clues, iPhone top bar, daily spinner · 1.2.0 levels by difficulty, version number · 1.3.0 one permanent hint that rules out a digit · 1.4.0 players: profile, stats, recovery code · 1.4.1 profile button in the top bar
-const VERSION='1.4.1';
+// 1.0.0 launch · 1.1.0 colored clues, iPhone top bar, daily spinner · 1.2.0 levels by difficulty, version number · 1.3.0 one permanent hint that rules out a digit · 1.4.0 players: profile, stats, recovery code · 1.4.1 profile button in the top bar · 1.5.0 tutorial
+const VERSION='1.5.0';
 const TOTAL=40;
 const KEY='lockpuzzle.v1';
 let save={done:{},cur:1,prog:{}};
@@ -539,7 +569,7 @@ function renderHome(){
  $('pfName').textContent=save.nick||'פרופיל';
  const ini=(save.nick||'').trim().charAt(0);
  if(ini)$('pfAv').textContent=ini;else $('pfAv').innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c1.2-3.8 4.2-5.6 7.5-5.6s6.3 1.8 7.5 5.6"/></svg>';
- renderDaily();refreshRank();
+ renderDaily();refreshRank();syncTutCard();
  const next=firstOpen();
  $('contBtn').textContent=next>TOTAL?'כל השלבים הושלמו':`${Object.keys(save.done).length?'המשך':'התחל'} · שלב ${next}`;
  const tot=Object.values(save.done).reduce((a,b)=>a+b,0);
@@ -566,12 +596,12 @@ function show(v){
 }
 
 function startLevel(lv,restore,daily){
- const rnd=lv===0,dly=lv===-1;
+ const rnd=lv===0,dly=lv===-1,tut=lv===-2;
  const seed=rnd?(restore&&restore.seed)||((Date.now()%1e9)|0):0;
- const t=dly?TIERS[2]:rnd?TIERS[3]:tierOf(lv);
- const d=dly?{s:[null,null,null,null],clues:daily.clues.map(k=>({g:k.g.split('').map(Number),b:k.b,c:k.c}))}:rnd?build(t,seed):levelData(lv);
+ const t=dly?TIERS[2]:rnd||tut?TIERS[tut?0:3]:tierOf(lv);
+ const d=dly?{s:[null,null,null,null],clues:daily.clues.map(k=>({g:k.g.split('').map(Number),b:k.b,c:k.c}))}:tut?{s:TUT.s,clues:TUT.clues}:rnd?build(t,seed):levelData(lv);
  const n=d.s.length;
- G={lv,seed,t,n,s:d.s,clues:d.clues,entry:Array(n).fill(null),active:0,marks:{},hints:[],burned:[],maxHints:dly?(daily.max_hints??3):1,wrong:0,el:0,t0:Date.now(),solved:false,daily:dly?daily.day:null,busy:false};
+ G={lv,seed,t,n,s:d.s,clues:d.clues,entry:Array(n).fill(null),active:0,marks:{},hints:[],burned:[],maxHints:dly?(daily.max_hints??3):1,wrong:0,el:0,t0:Date.now(),solved:false,daily:dly?daily.day:null,busy:false,tut};
  if(dly){
   const pr=save.prog&&save.prog['d'+daily.day];if(pr){G.entry=pr.entry.slice();G.marks=pr.marks||{}}
   G.wrong=daily.wrong;G.t0=Date.now()-daily.elapsed_ms;applyHints(daily.hints);(daily.elims||[]).forEach(d=>burn(d,true));G.active=Math.max(0,nextFree(0));
@@ -579,8 +609,8 @@ function startLevel(lv,restore,daily){
  else if(!restore&&lv&&save.prog&&save.prog[lv])restore=Object.assign({lv},save.prog[lv],{active:0});
  if(restore&&restore.lv===lv){Object.assign(G,{entry:restore.entry,active:restore.active,marks:restore.marks,hints:restore.hints||[],burned:restore.burned||[],wrong:restore.wrong,el:restore.el||0});G.t0=Date.now()-G.el}
  document.documentElement.style.setProperty('--ts',n===3?'46px':'40px');
- $('gLv').textContent=dly?'חידה יומית':rnd?'אתגר אקראי':`שלב ${lv}`;
- $('gTierN').textContent=t.name;
+ $('gLv').textContent=tut?'הדרכה':dly?'חידה יומית':rnd?'אתגר אקראי':`שלב ${lv}`;
+ $('gTierN').textContent=tut?'שלב היכרות':t.name;
  $('gClock').textContent=fmt(Date.now()-G.t0);
  $('codeSub').textContent=`${n} ספרות שונות`;
  $('miniLock').innerHTML=lockSVG(0);
@@ -596,7 +626,7 @@ function startLevel(lv,restore,daily){
 }
 
 function persist(){
- if(!G||!G.lv||G.solved)return;
+ if(!G||!G.lv||G.solved||G.tut)return;
  save.prog=save.prog||{};
  if(G.daily){for(const k in save.prog)if(k[0]==='d'&&k!=='d'+G.daily)delete save.prog[k];save.prog['d'+G.daily]={entry:G.entry,marks:G.marks};store();return}
  save.prog[G.lv]={entry:G.entry,marks:G.marks,hints:G.hints,burned:G.burned,wrong:G.wrong,el:Date.now()-G.t0};store();
@@ -612,6 +642,7 @@ function paint(){
  const left=Math.max(0,G.maxHints-used());
  $('hintN').textContent=left;
  $('hintBtn').classList.toggle('dim',left<=0);
+ if(T)tutTick();
 }
 
 const nextFree=from=>{for(let k=0;k<G.n;k++){const i=(from+k)%G.n;if(G.entry[i]===null&&!G.hints.includes(i))return i}return -1};
@@ -621,6 +652,7 @@ function press(d){
  if(G.solved||G.busy||G.lock)return;
  if(G.burned.includes(d)){toast(`הספרה ${d} נפסלה ברמז`);return}
  if(G.hints.includes(G.active)){const f=nextFree(0);if(f<0)return;G.active=f}
+ if(G.tut&&d!==G.s[G.active]){toast('לא הספרה הזאת. בדקו שוב את הרמז');buzz(30);return}
  const dup=G.entry.indexOf(d);
  if(dup>=0&&dup!==G.active){if(G.hints.includes(dup)){toast('הספרה הזו כבר חשופה');return}G.entry[dup]=null}
  G.entry[G.active]=d;
@@ -648,6 +680,7 @@ function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clear
 function check(){
  if(!G||G.solved||G.busy||G.lock||G.entry.some(v=>v===null))return;
  if(G.daily)return checkDaily();
+ if(G.tut){G.solved=true;buzz([20,60,30]);paint();$('slots').classList.add('ok');return}
  if(G.entry.every((v,i)=>v===G.s[i]))return win();
  G.wrong++;miss();
 }
@@ -711,13 +744,86 @@ function win(res){
 
 function openHelp(){$('helpS').classList.remove('off')}
 
+// ---- tutorial: one small puzzle that walks a new player through marking digits and solving ----
+const TUT={s:[3,4,0],clues:[{g:[6,5,2],b:0,c:0},{g:[2,3,6],b:0,c:1},{g:[3,9,7],b:1,c:0},{g:[8,4,0],b:2,c:0}]};
+const TSTEPS=[
+ {el:'#clues',t:'כל שורה היא ניחוש של קוד בן 3 ספרות. הרמז לידה אומר כמה מהספרות נכונות: <b class="tb">כחול</b> זה במקום הנכון, <b class="tg">כתום</b> זה במקום אחר.',btn:'בואו נתחיל'},
+ {el:'#clues .clue:nth-child(1)',t:'"אין מספרים נכונים": אף ספרה כאן לא בקוד. <b>הקישו פעם אחת</b> על 6, על 5 ועל 2 כדי למחוק אותן.',allow:'#clues .clue:nth-child(1) [data-act=mark]',done:()=>[6,5,2].every(d=>G.marks[d]===1)},
+ {el:'#clues .clue:nth-child(2)',t:'יפה, הן נמחקו בכל הרמזים. כאן מספר אחד נכון, ו-2 ו-6 כבר בחוץ, אז זה 3. <b>הקישו פעמיים על 3</b> כדי לסמן שהוא בקוד.',allow:'#clues .clue:nth-child(2) [data-act=mark][data-d="3"]',done:()=>G.marks[3]===2},
+ {el:'#clues .clue:nth-child(3)',t:'מספר אחד נכון, והוא במקום. כבר ידוע ש-3 בקוד, אז הוא הנכון, והוא במקום הראשון. 9 ו-7 בחוץ.',btn:'הבא'},
+ {el:'.dock',t:'<b>הקלידו 3</b> במשבצת הראשונה.',allow:'[data-act=key]',done:()=>G.entry[0]===3},
+ {el:'#clues .clue:nth-child(4)',t:'שני מספרים נכונים, ושניהם במקום. 8 לא יכול להיות במקום הראשון, כי שם 3. אז 4 ו-0 נכונים, בדיוק במקומות שלהם.',btn:'הבא'},
+ {el:'.dock',t:'<b>הקלידו 4 ואז 0</b> כדי לפתוח את המנעול.',allow:'[data-act=key],[data-act=del]',done:()=>G.solved},
+ {el:'#hintBtn',t:'המנעול נפתח! <b>כפתור הרמז</b> פוסל ספרה אחת שלא בקוד. יש רמז אחד בכל שלב, והוא עולה כוכב.',btn:'הבא'},
+ {el:'#rstBtn',t:'<b>כפתור האיפוס</b> מנקה את מה שהקלדתם וסימנתם בשלב. הזמן ממשיך לרוץ.',btn:'הבא'},
+ {el:null,t:'זהו, אתם מוכנים. אפשר לחזור להדרכה בכל זמן מכפתור ? בתוך שלב.',btn:'יאללה לשחק'}
+];
+let T=null;
+// new players get the tutorial before level 1; everyone else gets a card on the home screen
+function goLevel(lv){if(lv===1&&!save.tut&&!save.seenHelp)return startTut('auto');startLevel(lv)}
+function syncTutCard(){$('tutCard').hidden=!(save.seenHelp&&!save.tut&&!save.tutX)}
+function startTut(from){
+ if(G&&!G.solved&&view==='game'){G.el=Date.now()-G.t0;persist()}
+ T={i:0,from,wait:true};
+ startLevel(-2);
+ document.body.classList.add('tut');$('coach').classList.remove('off');
+ $('spot').style.cssText='';$('cb').style.visibility='hidden';
+ setTimeout(tutShow,450);
+}
+function tutShow(){
+ if(!T)return;
+ const st=TSTEPS[T.i],el=st.el&&document.querySelector(st.el),sp=$('spot'),cb=$('cb');
+ T.wait=false;
+ $('cbT').innerHTML=st.t;$('cbN').textContent=st.btn||'';$('cbN').hidden=!st.btn;
+ $('cbSkip').hidden=T.i===TSTEPS.length-1;$('cbC').textContent=`${T.i+1}/${TSTEPS.length}`;
+ cb.style.visibility='';cb.style.animation='none';void cb.offsetWidth;cb.style.animation='';
+ if(el){
+  el.scrollIntoView({block:'nearest'});
+  const r=el.getBoundingClientRect(),p=6;
+  Object.assign(sp.style,{left:r.left-p+'px',top:r.top-p+'px',width:r.width+2*p+'px',height:r.height+2*p+'px'});sp.classList.remove('none');
+  const below=r.top+r.height/2<innerHeight/2;
+  cb.classList.remove('mid');cb.style.top=below?Math.round(r.bottom+p+12)+'px':'';cb.style.bottom=below?'':Math.round(innerHeight-r.top+p+12)+'px';
+ }else{
+  Object.assign(sp.style,{left:'50%',top:'50%',width:'0px',height:'0px'});sp.classList.add('none');
+  cb.classList.add('mid');cb.style.top='';cb.style.bottom='';
+ }
+}
+function tutTick(){
+ const st=TSTEPS[T.i];
+ if(T.wait||!st.done||!st.done())return;
+ T.wait=true;T.i++;setTimeout(tutShow,st.done===TSTEPS[6].done?900:300);
+}
+function tutEnd(skipped){
+ const from=T.from;T=null;
+ save.tut=1;save.seenHelp=1;store();
+ $('coach').classList.add('off');document.body.classList.remove('tut');
+ G=null;
+ if(skipped&&from!=='auto')return show('home');
+ const n=firstOpen();startLevel(n>TOTAL?0:n);
+}
+$('cb').addEventListener('click',e=>{
+ const b=e.target.closest('[data-tut]');if(!b||!T||T.wait)return;
+ if(b.dataset.tut==='skip')return tutEnd(true);
+ if(T.i===TSTEPS.length-1)return tutEnd(false);
+ T.i++;tutShow();
+});
+// while the tutorial runs, only the highlighted element (and the coach bubble) take taps
+['click','pointerdown'].forEach(type=>document.addEventListener(type,e=>{
+ if(!T||e.target.closest('#cb'))return;
+ const st=TSTEPS[T.i];
+ if(!T.wait&&st.allow&&e.target.closest(st.allow))return;
+ e.stopImmediatePropagation();e.preventDefault();
+ if(type==='click'){const sp=$('spot');sp.classList.remove('nudge');void sp.offsetWidth;sp.classList.add('nudge')}
+},true));
+addEventListener('resize',()=>{if(T&&!T.wait)tutShow()});
+
 let rstT;
 // Wiping progress needs the word typed out, so it can't happen by a stray tap
 const RESET_WORD='איפוס';
 const resetOk=()=>$('resetIn').value.trim()===RESET_WORD;
 function doReset(){
  if(!resetOk())return;
- save={done:{},cur:1,seenHelp:1,prog:{},lvv:2,pid:save.pid,nick:save.nick,daily:save.daily,code:save.code,reg:save.reg,pendingReset:1};store();syncProgress(true);
+ save={done:{},cur:1,seenHelp:1,prog:{},lvv:2,pid:save.pid,nick:save.nick,daily:save.daily,code:save.code,reg:save.reg,tut:save.tut,tutX:save.tutX,pendingReset:1};store();syncProgress(true);
  $('resetS').classList.add('off');$('resetIn').blur();renderHome();toast('ההתקדמות אופסה');
 }
 document.addEventListener('input',e=>{if(e.target.id==='resetIn')$('resetGo').disabled=!resetOk()});
@@ -733,8 +839,10 @@ document.addEventListener('click',e=>{
  if(a==='godaily'){$('readyS').classList.add('off');return openDaily(true)}
  if(a==='closenick'||a==='closeboard'||a==='closeready'||a==='closereset'||a==='closeprof'||a==='closerest'){const sh=b.closest('.sheet');if(b.classList.contains('sheet')&&e.target!==b)return;sh.classList.add('off');return}
  if(a==='home'){$('winLock').classList.remove('open');if(G&&!G.solved){G.el=Date.now()-G.t0;persist()}return show('home')}
- if(a==='cont'){const n=firstOpen();return startLevel(n>TOTAL?0:n)}
- if(a==='play')return startLevel(+b.dataset.lv);
+ if(a==='cont'){const n=firstOpen();return goLevel(n>TOTAL?0:n)}
+ if(a==='play')return goLevel(+b.dataset.lv);
+ if(a==='tutorial'){$('helpS').classList.add('off');return startTut(view==='game'?'help':'card')}
+ if(a==='tutx'){save.tutX=1;store();return syncTutCard()}
  if(a==='random')return startLevel(0);
  if(a==='reset'){$('resetIn').value='';$('resetGo').disabled=true;$('resetS').classList.remove('off');setTimeout(()=>$('resetIn').focus(),350);return}
  if(a==='doreset')return doReset();
@@ -766,6 +874,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Enter'&&document.activeElement&&document.activeElement.id==='resetIn'){doReset();return}
  if(e.key==='Enter'&&document.activeElement&&document.activeElement.id==='restIn'){doRestore();return}
  if(view!=='game'||!G)return;
+ if(T&&!/key/.test(TSTEPS[T.i].allow||''))return;
  if(/^[0-9]$/.test(e.key))press(+e.key);
  else if(e.key==='Backspace')del();
  else if(e.key==='ArrowLeft'){G.active=Math.min(G.n-1,G.active+1);paint()}

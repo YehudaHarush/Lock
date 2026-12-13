@@ -15,6 +15,7 @@ A minimal logic-puzzle game for mobile, in Hebrew. Each puzzle shows a few guess
 - **Daily puzzle**: everyone gets the same puzzle each day, with a shared leaderboard
 - **One hint per level**: it rules out a digit that isn't in the code, for good (it can't be undone, even by resetting the level)
 - **Stars** from 1 to 3, based on the hint and wrong attempts. Replay any level to improve your score.
+- **Tutorial**: a short guided puzzle that teaches marking digits and solving, step by step. New players get it before level 1; others can open it from the home screen or the help sheet
 - **Digit marking**: tap a digit once to mark it as "not in the code", twice for "in the code"
 - **Profile** (top of the home screen): a nickname that is yours alone, daily stats (solved, wins, streaks, times), and a recovery code to move your progress to another device. Stars are saved on the server too.
 - **Installable PWA**: full screen, home-screen icon, works offline (the daily puzzle needs a connection)
@@ -67,7 +68,7 @@ To set it up, run `db/schema.sql` once in the Supabase SQL Editor, then insert t
 
 ## Tests
 
-The tests play the game in a real browser (Playwright with Chromium) against a local Postgres loaded with the same schema, so they never touch the live Supabase project. They cover gameplay, the daily puzzle, layout on small screens, and players (profile, nickname, recovery code, saved stars). A separate check makes sure every level has exactly one solution and that each tier gets harder in order.
+The tests play the game in a real browser (Playwright with Chromium) against a local Postgres loaded with the same schema, so they never touch the live Supabase project. They cover gameplay, the tutorial, the daily puzzle, layout on small screens, and players (profile, nickname, recovery code, saved stars). A separate check makes sure every level has exactly one solution and that each tier gets harder in order.
 
 They run automatically on every pull request to `main`, and by hand from the Actions tab. To run them locally:
 
