@@ -15,9 +15,11 @@ def run(browser):
     ok('player id created', pid and len(pid) == 36, pid)
     pg.click('[data-lv="1"]')
     pg.wait_for_timeout(700)
-    ok('help opens on first level', 'off' not in pg.get_attribute('#helpS', 'class'))
-    pg.click('#helpS .pri')
-    pg.wait_for_timeout(400)
+    ok('a new player gets the tutorial before level 1', pg.text_content('#gLv') == 'הדרכה' and pg.is_visible('#cb'))
+    pg.click('#cbSkip')
+    pg.wait_for_timeout(600)
+    ok('skipping the tutorial opens level 1 with no help sheet',
+       pg.text_content('#gLv') == 'שלב 1' and 'off' in pg.get_attribute('#helpS', 'class'))
 
     # clue text
     ok('clues use colored text, no dots', pg.evaluate(
