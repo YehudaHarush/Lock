@@ -163,7 +163,7 @@ def run_stars(browser):
     pg = c.new_page(); pg.goto(BASE); pg.wait_for_timeout(600)
     pg.click('[data-act=help] >> nth=0'); pg.wait_for_timeout(600)
     txt = pg.text_content('#helpS')
-    ok('help explains stars', 'כוכבים' in txt and '4 ומעלה' in txt and 'הזמן לא משנה' in txt)
+    ok('help explains stars', '3 כוכבים' in txt and 'כל 2 טעויות' in txt and 'לפחות אחד' in txt)
     pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
     # level: (wrong guesses, hint) -> stars the help promises
     for lv, wrong, hint, want in [(2, 1, False, 3), (3, 2, False, 2), (4, 3, True, 1), (5, 4, False, 1)]:
