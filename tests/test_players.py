@@ -116,6 +116,12 @@ def run(browser):
     pc.click('#pfBtn'); pc.wait_for_timeout(400); pc.click('#profS [data-act=restore]'); pc.wait_for_timeout(300)
     pc.fill('#restIn', code); pc.click('#restGo'); pc.wait_for_timeout(1200)
     ok('old code stops working after a new one', new_code != code and saved(pc)['pid'] != pid)
+    # a paste can bring a space or an invisible direction mark along: the last character must survive
+    pc.fill('#restIn', ''); pc.focus('#restIn')
+    pc.keyboard.insert_text(' \u200e' + new_code + ' ')
+    ok('pasted code with extras keeps all 8 characters', pc.input_value('#restIn') == new_code, pc.input_value('#restIn'))
+    pc.click('#restGo'); pc.wait_for_timeout(1500)
+    ok('and restores the player', saved(pc)['pid'] == pid)
     pa.click('#pClose'); pa.wait_for_timeout(300)
 
     # ---------- renamed on one device, the other learns it ----------

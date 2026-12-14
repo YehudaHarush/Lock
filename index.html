@@ -441,7 +441,7 @@ body.ingame .sbar{background:var(--bg)}
   <div class="sc nick">
     <h2>שחזור עם קוד</h2>
     <p>הכינוי וההתקדמות של הקוד יעברו למכשיר הזה. כוכבים שכבר יש כאן יישמרו.</p>
-    <input id="restIn" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" placeholder="XXXX-XXXX" aria-label="קוד שחזור">
+    <input id="restIn" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" placeholder="XXXX-XXXX" aria-label="קוד שחזור">
     <button class="pri" id="restGo" data-act="dorestore">שחזור</button>
     <button class="sec" data-act="closerest">ביטול</button>
   </div>
@@ -581,8 +581,8 @@ const $=id=>document.getElementById(id);
 const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>';
 const LOCKI='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 // major.minor.patch: bump with CACHE in sw.js on every release (a test checks they match).
-// 1.0.0 launch · 1.1.0 colored clues, iPhone top bar, daily spinner · 1.2.0 levels by difficulty, version number · 1.3.0 one permanent hint that rules out a digit · 1.4.0 players: profile, stats, recovery code · 1.4.1 profile button in the top bar · 1.5.0 tutorial · 2.0.0 redesign: brass lock on green enamel · 2.1.0 moon/sun toggle, quieter home, bug reports · 2.1.1 profile buttons fill the row in the installed app
-const VERSION='2.1.1';
+// 1.0.0 launch · 1.1.0 colored clues, iPhone top bar, daily spinner · 1.2.0 levels by difficulty, version number · 1.3.0 one permanent hint that rules out a digit · 1.4.0 players: profile, stats, recovery code · 1.4.1 profile button in the top bar · 1.5.0 tutorial · 2.0.0 redesign: brass lock on green enamel · 2.1.0 moon/sun toggle, quieter home, bug reports · 2.1.1 profile buttons fill the row in the installed app · 2.1.2 pasted recovery codes keep their last character
+const VERSION='2.1.2';
 const TOTAL=40;
 const KEY='lockpuzzle.v1';
 let save={done:{},cur:1,prog:{}};
@@ -1007,6 +1007,9 @@ function syncProgress(now){
   }catch(e){}
  },now?0:1200);
 }
+// a pasted code can carry a space or an invisible mark: keep the 8 letters and digits, show them as XXXX-XXXX
+function liveCode(el){const c=String(el.value||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);const v=c.length>4?c.slice(0,4)+'-'+c.slice(4):c;if(el.value!==v)el.value=v}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='restIn')liveCode(e.target)});
 function fmtCode(c){c=String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return c.length===8?c.slice(0,4)+'-'+c.slice(4):c}
 function renderCode(){
  $('pCode').innerHTML=save.code
