@@ -277,7 +277,7 @@ body.ingame .sbar{background:var(--bg)}
 <style>
 .sheet{position:fixed;inset:0;background:rgba(6,14,11,.55);display:flex;align-items:flex-end;justify-content:center;z-index:10;transition:opacity .3s}
 .sheet.off{opacity:0;pointer-events:none}
-.sc{position:relative;background:var(--bg);width:100%;max-width:520px;border-radius:14px 14px 0 0;padding:30px 22px calc(env(safe-area-inset-bottom,0px) + 22px);transition:transform .45s cubic-bezier(.2,.9,.2,1);text-align:center}
+.sc{position:relative;background:var(--bg);width:100%;max-width:520px;max-height:calc(100vh - env(safe-area-inset-top,0px) - 8px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - 8px);overflow-y:auto;overscroll-behavior:contain;border-radius:14px 14px 0 0;padding:30px 22px calc(env(safe-area-inset-bottom,0px) + 22px);transition:transform .45s cubic-bezier(.2,.9,.2,1);text-align:center}
 .sc::before{content:"";position:absolute;left:0;right:0;top:0;height:7px;border-radius:14px 14px 0 0;background:var(--knurl)}
 .sheet.off .sc{transform:translateY(100%)}
 .sc h2{font:400 30px/1.15 var(--head);margin:8px 0 6px}
@@ -441,7 +441,7 @@ body.ingame .sbar{background:var(--bg)}
   <div class="sc nick">
     <h2>שחזור עם קוד</h2>
     <p>הכינוי וההתקדמות של הקוד יעברו למכשיר הזה. כוכבים שכבר יש כאן יישמרו.</p>
-    <input id="restIn" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" placeholder="XXXX-XXXX" aria-label="קוד שחזור">
+    <input id="restIn" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" placeholder="XXXX-XXXX" aria-label="קוד שחזור">
     <button class="pri" id="restGo" data-act="dorestore">שחזור</button>
     <button class="sec" data-act="closerest">ביטול</button>
   </div>
@@ -581,8 +581,8 @@ const $=id=>document.getElementById(id);
 const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>';
 const LOCKI='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 // major.minor.patch: bump with CACHE in sw.js on every release (a test checks they match).
-// 1.0.0 launch · 1.1.0 colored clues, iPhone top bar, daily spinner · 1.2.0 levels by difficulty, version number · 1.3.0 one permanent hint that rules out a digit · 1.4.0 players: profile, stats, recovery code · 1.4.1 profile button in the top bar · 1.5.0 tutorial · 2.0.0 redesign: brass lock on green enamel · 2.1.0 moon/sun toggle, quieter home, bug reports · 2.1.1 profile buttons fill the row in the installed app
-const VERSION='2.1.1';
+// 1.0.0 launch · 1.1.0 colored clues, iPhone top bar, daily spinner · 1.2.0 levels by difficulty, version number · 1.3.0 one permanent hint that rules out a digit · 1.4.0 players: profile, stats, recovery code · 1.4.1 profile button in the top bar · 1.5.0 tutorial · 2.0.0 redesign: brass lock on green enamel · 2.1.0 moon/sun toggle, quieter home, bug reports · 2.1.1 profile buttons fill the row in the installed app · 2.1.2 pasted recovery codes keep their last character · 2.1.3 sheets scroll on small screens, back returns home, Escape closes sheets, taken names caught early
+const VERSION='2.1.3';
 const TOTAL=40;
 const KEY='lockpuzzle.v1';
 let save={done:{},cur:1,prog:{}};
@@ -672,7 +672,17 @@ function show(v){
  $('game').classList.toggle('off',v!=='game');
  document.body.classList.toggle('ingame',v==='game');
  if(v==='home'){renderHome();$('win').classList.add('off')}
+ // a history entry for the level, so Android/browser "back" returns home instead of leaving the game
+ if(v==='game'&&!(history.state&&history.state.lvl))try{history.pushState({lvl:1},'')}catch(e){}
+ if(v==='home'&&history.state&&history.state.lvl)try{history.back()}catch(e){}
 }
+addEventListener('popstate',()=>{
+ if(view!=='game')return;
+ if(T){try{history.pushState({lvl:1},'')}catch(e){}return} // the tutorial has its own skip button
+ document.querySelectorAll('.sheet:not(.off)').forEach(s=>s.classList.add('off'));
+ $('winLock').classList.remove('open');if(G&&!G.solved){G.el=Date.now()-G.t0;persist()}
+ show('home');
+});
 
 function startLevel(lv,restore,daily){
  const rnd=lv===0,dly=lv===-1,tut=lv===-2;
@@ -956,6 +966,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Enter'&&document.activeElement&&document.activeElement.id==='nickIn'){saveNick();return}
  if(e.key==='Enter'&&document.activeElement&&document.activeElement.id==='resetIn'){doReset();return}
  if(e.key==='Enter'&&document.activeElement&&document.activeElement.id==='restIn'){doRestore();return}
+ if(e.key==='Escape'){const op=[...document.querySelectorAll('.sheet:not(.off)')];if(op.length){op[op.length-1].classList.add('off');if(document.activeElement)document.activeElement.blur();e.preventDefault()}return}
  if(document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))return; // typing in a box is not playing
  if(view!=='game'||!G)return;
  if(T&&!/key/.test(TSTEPS[T.i].allow||''))return;
@@ -1007,6 +1018,9 @@ function syncProgress(now){
   }catch(e){}
  },now?0:1200);
 }
+// a pasted code can carry a space or an invisible mark: keep the 8 letters and digits, show them as XXXX-XXXX
+function liveCode(el){const c=String(el.value||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);const v=c.length>4?c.slice(0,4)+'-'+c.slice(4):c;if(el.value!==v)el.value=v}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='restIn')liveCode(e.target)});
 function fmtCode(c){c=String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return c.length===8?c.slice(0,4)+'-'+c.slice(4):c}
 function renderCode(){
  $('pCode').innerHTML=save.code
@@ -1108,6 +1122,7 @@ async function saveNick(){
   catch(err){const m=String(err.message);if(m.includes('name taken'))$('nickMsg').textContent='הכינוי הזה כבר תפוס. בחרו אחר';else toast(missingFn(m)?SOON_MSG:NET)}
   return;
  }
+ try{if(!(await rpc('name_free',{p_player:save.pid,p_name:v}))){$('nickMsg').textContent='הכינוי הזה כבר תפוס. בחרו אחר';return}}catch(err){} // old server or no network: the daily start checks it anyway
  save.nick=v;store();$('nickS').classList.add('off');
  if(nickNext==='go')openDaily(true);else if(nickNext==='ready')openDaily();
  nickNext=null;
