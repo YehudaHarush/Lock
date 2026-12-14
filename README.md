@@ -8,6 +8,8 @@ A minimal logic-puzzle game for mobile, in Hebrew. Each puzzle shows a few guess
 
 <sub>Screenshots use sample progress and leaderboard data.</sub>
 
+The look is a brass combination lock on bottle-green enamel: you dial the code in on number wheels, digits sit on engraved plates, and the lock opens when you solve it. In the clues, gold means a right digit in the right place and turquoise means a right digit in the wrong place.
+
 ## Features
 
 - **40 levels** in four tiers: Easy and Medium (3-digit codes), then Hard and Expert (4-digit codes). Within each tier, levels get harder as you go.
@@ -60,7 +62,7 @@ To set it up, run `db/schema.sql` once in the Supabase SQL Editor, then insert t
 | `sw.js`                              | Service worker for offline play                                    |
 | `manifest.webmanifest`               | PWA manifest                                                       |
 | `icon-*.png`, `apple-touch-icon.png` | App icons                                                          |
-| `rubik-*.woff2`                      | Rubik font, self-hosted                                            |
+| `heebo-*`, `suez-*`, `oswald-*.woff2` | Fonts (Heebo, Suez One, Oswald; SIL Open Font License), self-hosted |
 | `db/schema.sql`                      | Full Supabase schema for a new project (no puzzles)                |
 | `db/migrations/`                     | Changes to run on the live database, in order                      |
 | `tests/`                             | Automated tests (see below)                                        |

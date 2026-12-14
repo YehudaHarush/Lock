@@ -2,7 +2,7 @@
 from common import BASE, Api, ok, reset_runs, new_context, API
 
 FILES = ['manifest.webmanifest', 'sw.js', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
-         'rubik-hebrew.woff2', 'rubik-latin.woff2']
+         'heebo-hebrew.woff2', 'heebo-latin.woff2', 'suez-hebrew.woff2', 'suez-latin.woff2', 'oswald-latin.woff2']
 SIZES = [(320, 568), (375, 667), (390, 844), (430, 932), (768, 1024)]
 
 
@@ -27,7 +27,7 @@ def run(browser):
     pg.reload(); pg.wait_for_timeout(800)
     ctx.set_offline(True); pg.reload(); pg.wait_for_timeout(1000)
     ok('opens offline', pg.title() == 'פתח את המנעול' and pg.is_visible('#contBtn'))
-    ok('font available offline', pg.evaluate("document.fonts.check('600 20px Rubik','שלב')"))
+    ok('fonts available offline', pg.evaluate("document.fonts.check('600 20px Heebo','שלב') && document.fonts.check('20px \"Suez One\"','שלב') && document.fonts.check('600 20px Oswald','15')"))
     pg.click('[data-lv="1"]'); pg.wait_for_timeout(700)
     ok('tutorial works offline', pg.text_content('#gLv') == 'הדרכה')
     pg.click('#cbSkip'); pg.wait_for_timeout(600)
