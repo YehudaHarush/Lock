@@ -414,7 +414,8 @@ body.ingame .sbar{background:var(--bg)}
 .code button{height:40px;padding:0 14px;border-radius:6px;background:var(--pri);color:var(--onpri);font-weight:700;font-size:14px}
 .prof .sec{height:44px}
 .out{display:block;width:100%;height:50px;border-radius:8px;box-shadow:inset 0 0 0 2px var(--pri);color:var(--link);font-weight:700;font-size:16px;margin-bottom:4px}
-.prow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:6px}
+.prow{display:flex;gap:8px;margin-bottom:6px}
+.prow .sec{flex:1 1 0}
 .prow .sec{height:44px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font-size:15px}
 .prow .sec[hidden]{display:none}
 .bug textarea{display:block;width:100%;min-height:128px;border:0;border-radius:8px;background:var(--plate);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);padding:12px 14px;margin:6px 0 14px;font:400 16px/1.5 Heebo,sans-serif;resize:none;outline:none;text-align:start;-webkit-user-select:text;user-select:text}
@@ -580,8 +581,8 @@ const $=id=>document.getElementById(id);
 const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>';
 const LOCKI='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 // major.minor.patch: bump with CACHE in sw.js on every release (a test checks they match).
-// 1.0.0 launch · 1.1.0 colored clues, iPhone top bar, daily spinner · 1.2.0 levels by difficulty, version number · 1.3.0 one permanent hint that rules out a digit · 1.4.0 players: profile, stats, recovery code · 1.4.1 profile button in the top bar · 1.5.0 tutorial · 2.0.0 redesign: brass lock on green enamel · 2.1.0 moon/sun toggle, quieter home, bug reports
-const VERSION='2.1.0';
+// 1.0.0 launch · 1.1.0 colored clues, iPhone top bar, daily spinner · 1.2.0 levels by difficulty, version number · 1.3.0 one permanent hint that rules out a digit · 1.4.0 players: profile, stats, recovery code · 1.4.1 profile button in the top bar · 1.5.0 tutorial · 2.0.0 redesign: brass lock on green enamel · 2.1.0 moon/sun toggle, quieter home, bug reports · 2.1.1 profile buttons fill the row in the installed app
+const VERSION='2.1.1';
 const TOTAL=40;
 const KEY='lockpuzzle.v1';
 let save={done:{},cur:1,prog:{}};
