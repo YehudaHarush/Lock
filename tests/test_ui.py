@@ -104,6 +104,7 @@ def run(browser):
     ok('no script errors (bug reports)', not errs, errs)
     c.close()
     run_more(browser)
+    run_stars(browser)
 
 
 def run_more(browser):
@@ -149,4 +150,32 @@ def run_more(browser):
     ok('taken name is caught when chosen', 'off' not in pg.get_attribute('#nickS', 'class') and 'תפוס' in pg.text_content('#nickMsg') and 'off' in pg.get_attribute('#readyS', 'class'))
     pg.fill('#nickIn', 'פנוי לגמרי'); pg.click('#nickS .pri'); pg.wait_for_timeout(900)
     ok('a free name goes on to the daily', 'off' in pg.get_attribute('#nickS', 'class'))
+    c.close()
+
+
+def run_stars(browser):
+    """The help sheet explains stars, and the game gives them the way it says."""
+    from common import answers, key
+    ANS = answers()
+    st = {'done': {str(i): 1 for i in range(1, 6)}, 'seenHelp': 1, 'tut': 1, 'prog': {}, 'lvv': 2, 'pid': 'aaaaaaaa-1111-4111-8111-0000000000a5'}
+    c = new_context(browser, viewport={'width': 390, 'height': 844})
+    c.add_init_script(f"if(!sessionStorage.getItem('u')){{localStorage.setItem('lockpuzzle.v1',{json.dumps(json.dumps(st))});sessionStorage.setItem('u','1')}}")
+    pg = c.new_page(); pg.goto(BASE); pg.wait_for_timeout(600)
+    pg.click('[data-act=help] >> nth=0'); pg.wait_for_timeout(600)
+    txt = pg.text_content('#helpS')
+    ok('help explains stars', 'כוכבים' in txt and '4 ומעלה' in txt and 'הזמן לא משנה' in txt)
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
+    # level: (wrong guesses, hint) -> stars the help promises
+    for lv, wrong, hint, want in [(2, 1, False, 3), (3, 2, False, 2), (4, 3, True, 1), (5, 4, False, 1)]:
+        pg.click(f'[data-lv="{lv}"]'); pg.wait_for_timeout(600)
+        bad = [g for g in ('123', '456', '789', '012', '345', '678') if g != ANS[lv]][:wrong]
+        for g in bad:
+            for d in g: key(pg, d)
+            pg.wait_for_timeout(900)
+        if hint: pg.click('#hintBtn'); pg.wait_for_timeout(300)
+        for d in ANS[lv]: key(pg, d)
+        pg.wait_for_timeout(1800)
+        got = saved(pg)['done'].get(str(lv))
+        ok(f'{wrong} wrong{" + hint" if hint else ""} gives {want} star(s)', got == want, got)
+        pg.click('#win [data-act=home]'); pg.wait_for_timeout(600)
     c.close()

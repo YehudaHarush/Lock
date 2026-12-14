@@ -55,7 +55,7 @@ ok('random challenges generate quickly', slow === 0, slow);
 
 // Answers for the gameplay test
 const answers = {};
-for (const lv of [1, 2, 15, 40]) answers[lv] = levelData(lv).s.join('');
+for (const lv of [1, 2, 3, 4, 5, 15, 40]) answers[lv] = levelData(lv).s.join('');
 fs.writeFileSync(path.join(__dirname, '.answers.json'), JSON.stringify(answers));
 
 console.log(`\nENGINE ${fails ? 'FAILED' : 'OK'}`);
