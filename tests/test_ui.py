@@ -103,3 +103,50 @@ def run(browser):
     ok('five reports stored, and the table cannot be read through the API', n == 5 and not readable, (n, readable))
     ok('no script errors (bug reports)', not errs, errs)
     c.close()
+    run_more(browser)
+
+
+def run_more(browser):
+    """Small screens, back button, Escape and the early nickname check."""
+    API.offline = False; API.delay = 0
+    played = {'done': {'1': 3, '2': 3, '3': 2}, 'seenHelp': 1, 'tut': 1, 'prog': {}, 'lvv': 2, 'code': 'ABCD-EFGH', 'reg': 1, 'nick': 'בודק', 'pid': 'aaaaaaaa-1111-4111-8111-000000000002'}
+    for (w, h) in [(320, 568), (844, 390)]:
+        c = new_context(browser, viewport={'width': w, 'height': h})
+        c.add_init_script(f"if(!sessionStorage.getItem('u')){{localStorage.setItem('lockpuzzle.v1',{json.dumps(json.dumps(played))});sessionStorage.setItem('u','1')}}")
+        pg = c.new_page(); pg.goto(BASE); pg.wait_for_timeout(600)
+        cut = []
+        pg.click('#pfBtn'); pg.wait_for_timeout(700)
+        cut.append(pg.evaluate("document.querySelector('#profS .sc').getBoundingClientRect().top"))
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
+        esc = 'off' in pg.get_attribute('#profS', 'class')
+        pg.click('[data-lv="2"]'); pg.wait_for_timeout(600)
+        pg.click('#game [data-act=help]'); pg.wait_for_timeout(700)
+        top = pg.evaluate("document.querySelector('#helpS .sc').getBoundingClientRect().top")
+        sc = pg.evaluate("(()=>{const s=document.querySelector('#helpS .sc');s.scrollTop=9999;return s.scrollTop})()")
+        cut.append(top)
+        ok(f'sheets fit and scroll at {w}x{h}', min(cut) >= 0 and (sc > 0 or w > 400), (cut, sc))
+        ok(f'Escape closes a sheet ({w}x{h})', esc)
+        c.close()
+    # back from a level returns home and the in-app home button leaves no extra step
+    c = new_context(browser, viewport={'width': 390, 'height': 844})
+    c.add_init_script(f"if(!sessionStorage.getItem('u')){{localStorage.setItem('lockpuzzle.v1',{json.dumps(json.dumps(played))});sessionStorage.setItem('u','1')}}")
+    pg = c.new_page(); pg.goto(BASE); pg.wait_for_timeout(600)
+    pg.click('[data-lv="2"]'); pg.wait_for_timeout(500); pg.click('#keys [data-d="1"]'); pg.wait_for_timeout(200)
+    pg.go_back(); pg.wait_for_timeout(600)
+    ok('back from a level returns home and keeps the entry', pg.is_visible('#contBtn') and BASE in pg.url
+       and json.loads(pg.evaluate("localStorage.getItem('lockpuzzle.v1')"))['prog'].get('2', {}).get('entry', [None])[0] == 1)
+    pg.click('[data-lv="2"]'); pg.wait_for_timeout(500); pg.click('[data-act=home]'); pg.wait_for_timeout(600)
+    ok('home button leaves no extra history step', pg.evaluate("history.state") is None and pg.is_visible('#contBtn'))
+    c.close()
+    # a taken name is caught on the name sheet
+    with db() as d:
+        d.execute("insert into players(player_id,nickname) values ('aaaaaaaa-1111-4111-8111-0000000000f1','תפוס') on conflict do nothing")
+    fresh = {'done': {'1': 3}, 'seenHelp': 1, 'tut': 1, 'prog': {}, 'lvv': 2, 'pid': 'aaaaaaaa-1111-4111-8111-0000000000f2'}
+    c = new_context(browser, viewport={'width': 390, 'height': 844})
+    c.add_init_script(f"if(!sessionStorage.getItem('u')){{localStorage.setItem('lockpuzzle.v1',{json.dumps(json.dumps(fresh))});sessionStorage.setItem('u','1')}}")
+    pg = c.new_page(); pg.goto(BASE); pg.wait_for_timeout(600)
+    pg.click('.dc'); pg.wait_for_timeout(700); pg.fill('#nickIn', ' תָפוס'.replace('ָ', '')); pg.click('#nickS .pri'); pg.wait_for_timeout(800)
+    ok('taken name is caught when chosen', 'off' not in pg.get_attribute('#nickS', 'class') and 'תפוס' in pg.text_content('#nickMsg') and 'off' in pg.get_attribute('#readyS', 'class'))
+    pg.fill('#nickIn', 'פנוי לגמרי'); pg.click('#nickS .pri'); pg.wait_for_timeout(900)
+    ok('a free name goes on to the daily', 'off' in pg.get_attribute('#nickS', 'class'))
+    c.close()
