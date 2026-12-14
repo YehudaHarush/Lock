@@ -10,6 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="המנעול">
+<script>try{var t=(JSON.parse(localStorage.getItem('lockpuzzle.v1')||'{}')||{}).theme;if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='light'}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -54,6 +55,7 @@ body.ingame .sbar{background:var(--bg)}
 <style>
 #home{overflow-y:auto;overflow-x:hidden}
 #home>*{flex-shrink:0}
+#home>.inst,#home>.daily,#home>.lv{width:100%}
 .hero{background:var(--hero);color:var(--ivory);padding:calc(env(safe-area-inset-top,0px) + 12px) max(20px,env(safe-area-inset-right,0px)) 22px max(20px,env(safe-area-inset-left,0px))}
 .hin{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
 .htop{display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -78,16 +80,25 @@ body.ingame .sbar{background:var(--bg)}
 .pfa svg{width:17px;height:17px;fill:none;stroke:var(--dark);stroke-width:2.2;stroke-linecap:round}
 #pfName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .knurl{height:9px;background:var(--knurl)}
+.hl{display:flex;align-items:center;gap:8px;min-width:0}
+.thb{width:40px;height:40px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px rgba(200,160,80,.6);display:grid;place-items:center;color:var(--brass);transition:background .15s}
+.thb:active{background:rgba(200,160,80,.15)}
+.thb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;animation:spinin .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes spinin{from{transform:rotate(-70deg) scale(.6);opacity:0}}
+.tutl{display:block;margin:-2px auto 0;min-height:40px;padding:0 10px;font-size:14px;color:rgba(242,237,225,.78)}
+.tutl u{color:var(--brass);text-underline-offset:4px;font-weight:600}
+.tutl[hidden]{display:none}
 </style>
 <section id="home" class="scr">
   <div class="hero">
     <div class="hin">
-      <div class="htop"><button class="pfb" id="pfBtn" data-act="profile"><span class="pfa" id="pfAv" aria-hidden="true"></span><span id="pfName">פרופיל</span></button><div class="tot" aria-label="כוכבים"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg><span id="totStars" dir="ltr">0 / 120</span></div></div>
+      <div class="htop"><div class="hl"><button class="pfb" id="pfBtn" data-act="profile"><span class="pfa" id="pfAv" aria-hidden="true"></span><span id="pfName">פרופיל</span></button><button class="thb" id="themeBtn" data-act="theme"></button></div><div class="tot" aria-label="כוכבים"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg><span id="totStars" dir="ltr">0 / 120</span></div></div>
       <h1>פתח את המנעול</h1>
       <p>חידות היגיון של קוד ורמזים. 40 שלבים, מקל ועד מומחה.</p>
       <div class="dial" id="heroLock" aria-hidden="true"></div>
       <p class="dcap" id="dialCap"></p>
       <button class="cta" id="contBtn" data-act="cont">המשך · שלב 1</button>
+      <button class="tutl" id="tutCard" data-act="tutorial" hidden>לא בטוחים איך משחקים? <u>הדרכה של דקה</u></button>
     </div>
   </div>
   <div class="knurl" aria-hidden="true"></div>
@@ -159,13 +170,6 @@ body.ingame .sbar{background:var(--bg)}
       <span class="go2" id="dailyGo">שחק</span>
     </button>
     <button class="dlb" data-act="board">טבלת הדירוג של היום</button>
-  </div>
-  <div class="inst" id="tutCard" hidden>
-    <div class="ic2">
-      <span class="tic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17.2v.1"/></svg></span>
-      <div><b>הדרכה של דקה</b><small>איך מסמנים ספרות ופותרים שלב</small></div>
-      <div style="display:flex;align-items:center;gap:4px"><button class="go" data-act="tutorial">להדרכה</button><button class="x" data-act="tutx" aria-label="סגירה">×</button></div>
-    </div>
   </div>
   <div class="lv" id="levels"></div>
   <div class="lv" style="padding-top:0">
@@ -327,6 +331,7 @@ body.ingame .sbar{background:var(--bg)}
     </ol>
     <button class="pri" data-act="closehelp">הבנתי</button>
     <button class="sec tutb" data-act="tutorial">להדרכה צעד אחרי צעד</button>
+    <button class="sec" data-act="bug">מצאתי באג</button>
   </div>
 </div>
 <style>
@@ -409,6 +414,11 @@ body.ingame .sbar{background:var(--bg)}
 .code button{height:40px;padding:0 14px;border-radius:6px;background:var(--pri);color:var(--onpri);font-weight:700;font-size:14px}
 .prof .sec{height:44px}
 .out{display:block;width:100%;height:50px;border-radius:8px;box-shadow:inset 0 0 0 2px var(--pri);color:var(--link);font-weight:700;font-size:16px;margin-bottom:4px}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:6px}
+.prow .sec{height:44px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font-size:15px}
+.prow .sec[hidden]{display:none}
+.bug textarea{display:block;width:100%;min-height:128px;border:0;border-radius:8px;background:var(--plate);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);padding:12px 14px;margin:6px 0 14px;font:400 16px/1.5 Heebo,sans-serif;resize:none;outline:none;text-align:start;-webkit-user-select:text;user-select:text}
+.bug textarea:focus{box-shadow:inset 0 0 0 2px var(--brass)}
 #restIn{direction:ltr;text-transform:uppercase;letter-spacing:.12em;font-family:var(--num)}
 </style>
 <div class="sheet off" id="profS" data-act="closeprof">
@@ -422,6 +432,7 @@ body.ingame .sbar{background:var(--bg)}
       <div id="pCode"></div>
       <button class="sec" data-act="restore">יש לי קוד שחזור</button>
     </div>
+    <div class="prow"><button class="sec" id="pInst" data-act="install">התקנה כאפליקציה</button><button class="sec" data-act="bug">מצאתי באג</button></div>
     <button class="pri" id="pClose" data-act="closeprof">סגירה</button>
   </div>
 </div>
@@ -452,6 +463,15 @@ body.ingame .sbar{background:var(--bg)}
     <p class="rule" id="bRule">ניקוד = זמן, ועוד 20 שניות לכל ניחוש שגוי ו-30 שניות לכל רמז</p>
     <button class="pri" data-act="closeboard">סגירה</button>
     <button class="sec" data-act="editnick">שינוי כינוי</button>
+  </div>
+</div>
+<div class="sheet off" id="bugS" data-act="closebug">
+  <div class="sc nick bug">
+    <h2>מצאתי באג</h2>
+    <p>ספרו מה קרה ומה ציפיתם שיקרה. פרטי המכשיר והשלב מצורפים לבד.</p>
+    <textarea id="bugIn" maxlength="1000" rows="5" placeholder="למשל: לחצתי על רמז ושום דבר לא קרה" aria-label="תיאור הבאג"></textarea>
+    <button class="pri" id="bugGo" data-act="sendbug">שליחה</button>
+    <button class="sec" data-act="closebug">ביטול</button>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -560,13 +580,23 @@ const $=id=>document.getElementById(id);
 const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>';
 const LOCKI='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 // major.minor.patch: bump with CACHE in sw.js on every release (a test checks they match).
-// 1.0.0 launch · 1.1.0 colored clues, iPhone top bar, daily spinner · 1.2.0 levels by difficulty, version number · 1.3.0 one permanent hint that rules out a digit · 1.4.0 players: profile, stats, recovery code · 1.4.1 profile button in the top bar · 1.5.0 tutorial · 2.0.0 redesign: brass lock on green enamel
-const VERSION='2.0.0';
+// 1.0.0 launch · 1.1.0 colored clues, iPhone top bar, daily spinner · 1.2.0 levels by difficulty, version number · 1.3.0 one permanent hint that rules out a digit · 1.4.0 players: profile, stats, recovery code · 1.4.1 profile button in the top bar · 1.5.0 tutorial · 2.0.0 redesign: brass lock on green enamel · 2.1.0 moon/sun toggle, quieter home, bug reports
+const VERSION='2.1.0';
 const TOTAL=40;
 const KEY='lockpuzzle.v1';
 let save={done:{},cur:1,prog:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s.done==='object')save=Object.assign(save,s,{prog:s.prog||{}})}catch(e){}
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+// light or dark is the player's choice: taken from the phone once, then only the moon/sun button changes it
+if(save.theme!=='light'&&save.theme!=='dark'){save.theme=document.documentElement.dataset.theme==='dark'?'dark':'light';store()}
+const MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.3 8.3 0 0 1 9.4 4a8.3 8.3 0 1 0 10.6 10.6z"/></svg>';
+const SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>';
+function applyTheme(){
+ document.documentElement.dataset.theme=save.theme;
+ const b=document.getElementById('themeBtn');
+ if(b){b.innerHTML=save.theme==='dark'?SUN:MOON;b.setAttribute('aria-label',save.theme==='dark'?'מעבר למצב בהיר':'מעבר למצב כהה')}
+}
+applyTheme();
 if((save.lvv||1)<2){ // levels were reordered by difficulty: move each level's stars to its puzzle's new number
  const map={};ORDER.forEach((row,t)=>row.forEach((src,i)=>map[src]=t*10+i+1));
  const mv=o=>{const r={};for(const k in o){if(/^\d+$/.test(k)&&map[k])r[map[k]]=o[k];else r[k]=o[k]}return r};
@@ -616,7 +646,7 @@ function renderHome(){
  $('pfName').textContent=save.nick||'פרופיל';
  const ini=(save.nick||'').trim().charAt(0);
  if(ini)$('pfAv').textContent=ini;else $('pfAv').innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c1.2-3.8 4.2-5.6 7.5-5.6s6.3 1.8 7.5 5.6"/></svg>';
- renderDaily();refreshRank();syncTutCard();
+ renderDaily();refreshRank();syncTutCard();if(typeof syncInstCard==='function')syncInstCard();
  const next=firstOpen();
  $('contBtn').textContent=next>TOTAL?'כל השלבים הושלמו':`${Object.keys(save.done).length?'המשך':'התחל'} · שלב ${next}`;
  setDial(Math.min(next,TOTAL),next>TOTAL?'כל 40 השלבים פתוחים':`השלב שלך על החוגה: ${next} · ${tierOf(next).name}`);
@@ -872,7 +902,7 @@ const RESET_WORD='איפוס';
 const resetOk=()=>$('resetIn').value.trim()===RESET_WORD;
 function doReset(){
  if(!resetOk())return;
- save={done:{},cur:1,seenHelp:1,prog:{},lvv:2,pid:save.pid,nick:save.nick,daily:save.daily,code:save.code,reg:save.reg,tut:save.tut,tutX:save.tutX,pendingReset:1};store();syncProgress(true);
+ save={done:{},cur:1,seenHelp:1,prog:{},lvv:2,pid:save.pid,nick:save.nick,daily:save.daily,code:save.code,reg:save.reg,tut:save.tut,tutX:save.tutX,theme:save.theme,pendingReset:1};store();syncProgress(true);
  $('resetS').classList.add('off');$('resetIn').blur();renderHome();toast('ההתקדמות אופסה');
 }
 document.addEventListener('input',e=>{if(e.target.id==='resetIn')$('resetGo').disabled=!resetOk()});
@@ -886,7 +916,7 @@ document.addEventListener('click',e=>{
  if(a==='savenick')return saveNick();
  if(a==='editnick'){$('boardS').classList.add('off');$('profS').classList.add('off');return askNick('edit')}
  if(a==='godaily'){$('readyS').classList.add('off');return openDaily(true)}
- if(a==='closenick'||a==='closeboard'||a==='closeready'||a==='closereset'||a==='closeprof'||a==='closerest'){const sh=b.closest('.sheet');if(b.classList.contains('sheet')&&e.target!==b)return;sh.classList.add('off');return}
+ if(a==='closenick'||a==='closebug'||a==='closeboard'||a==='closeready'||a==='closereset'||a==='closeprof'||a==='closerest'){const sh=b.closest('.sheet');if(b.classList.contains('sheet')&&e.target!==b)return;sh.classList.add('off');return}
  if(a==='home'){$('winLock').classList.remove('open');if(G&&!G.solved){G.el=Date.now()-G.t0;persist()}return show('home')}
  if(a==='cont'){const n=firstOpen();return goLevel(n>TOTAL?0:n)}
  if(a==='play')return goLevel(+b.dataset.lv);
@@ -896,6 +926,9 @@ document.addEventListener('click',e=>{
  if(a==='reset'){$('resetIn').value='';$('resetGo').disabled=true;$('resetS').classList.remove('off');setTimeout(()=>$('resetIn').focus(),350);return}
  if(a==='doreset')return doReset();
  if(a==='profile')return openProfile();
+ if(a==='theme'){save.theme=save.theme==='dark'?'light':'dark';store();applyTheme();return}
+ if(a==='bug'){$('helpS').classList.add('off');$('profS').classList.add('off');$('bugS').classList.remove('off');setTimeout(()=>$('bugIn').focus(),350);return}
+ if(a==='sendbug')return sendBug();
  if(a==='newcode')return makeCode();
  if(a==='copycode'){navigator.clipboard?.writeText(save.code).then(()=>toast('הקוד הועתק'),()=>toast('סמנו את הקוד והעתיקו'));return}
  if(a==='restore'){$('restIn').value='';$('restS').classList.remove('off');setTimeout(()=>$('restIn').focus(),350);return}
@@ -922,6 +955,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Enter'&&document.activeElement&&document.activeElement.id==='nickIn'){saveNick();return}
  if(e.key==='Enter'&&document.activeElement&&document.activeElement.id==='resetIn'){doReset();return}
  if(e.key==='Enter'&&document.activeElement&&document.activeElement.id==='restIn'){doRestore();return}
+ if(document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))return; // typing in a box is not playing
  if(view!=='game'||!G)return;
  if(T&&!/key/.test(TSTEPS[T.i].allow||''))return;
  if(/^[0-9]$/.test(e.key))press(+e.key);
@@ -993,7 +1027,7 @@ function renderStats(x){
 async function openProfile(){
  $('pName').textContent=save.nick||'בלי כינוי';$('pAv').textContent=(save.nick||'?').trim().charAt(0)||'?';
  $('pMsg').textContent='טוען…';renderStats(null);renderCode();
- $('profS').classList.remove('off');
+ $('pInst').hidden=standalone();$('profS').classList.remove('off');
  try{
   const p=await rpc('player_profile',{p_player:save.pid});
   if(p.nickname&&p.nickname!==save.nick){save.nick=p.nickname;store();renderHome()}
@@ -1007,6 +1041,15 @@ async function openProfile(){
   renderStats(p.stats);
   $('pMsg').textContent=!save.nick?'בחרו כינוי כדי להופיע בטבלת החידה היומית':p.stats.played?'':'עוד לא שיחקת בחידה היומית';
  }catch(err){$('pMsg').textContent=missingFn(String(err.message))?SOON_MSG:NET}
+}
+async function sendBug(){
+ const m=$('bugIn').value.trim();
+ if(m.length<3){toast('כתבו כמה מילים על מה שקרה');return}
+ const ctx={v:VERSION,view,lv:G?G.lv:null,daily:G&&G.daily?G.daily:null,tier:G?G.t.name:null,screen:`${innerWidth}x${innerHeight}@${devicePixelRatio}`,theme:save.theme,app:standalone()?'installed':'browser',ua:navigator.userAgent.slice(0,180)};
+ $('bugGo').disabled=true;
+ try{await rpc('feedback_send',{p_player:save.pid,p_message:m,p_context:ctx});$('bugIn').value='';$('bugS').classList.add('off');$('bugIn').blur();toast('תודה! הדיווח נשלח')}
+ catch(err){const e=String(err.message);toast(e.includes('too many')?'שלחתם הרבה דיווחים היום. נסו שוב מחר':missingFn(e)?SOON_MSG:NET)}
+ finally{$('bugGo').disabled=false}
 }
 async function makeCode(){
  try{const c=await rpc('player_code',{p_player:save.pid});save.code=fmtCode(c);save.reg=1;store();renderCode();syncProgress(true);toast('נוצר קוד שחזור. שמרו אותו')}
@@ -1141,13 +1184,14 @@ function instHTML(){
   `</ol><button class="pri" data-act="closeinst2">הבנתי</button>`;
  return `<h2>הופכים לאפליקציה</h2><p class="lead">במחשב, ב-Chrome או ב-Edge: לוחצים על סמל ההתקנה בצד שורת הכתובת ומאשרים. בטלפון: פותחים את הקישור ובוחרים "הוספה למסך הבית".</p><button class="pri" data-act="closeinst2">הבנתי</button>`;
 }
-function syncInstCard(){let x=false;try{x=localStorage.getItem('lockpuzzle.instx')==='1'}catch(e){}$('instCard').hidden=standalone()||x}
+function syncInstCard(){let x=false;try{x=localStorage.getItem('lockpuzzle.instx')==='1'}catch(e){}$('instCard').hidden=standalone()||x||!(isIOS||isAndroid)||Object.keys(save.done).length<3}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;syncInstCard()});
 addEventListener('appinstalled',()=>{deferred=null;$('instCard').hidden=true;$('instS').classList.add('off');toast('המשחק הותקן')});
 syncInstCard();
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
  if(a==='install'){
+  $('profS').classList.add('off');
   if(deferred){try{deferred.prompt();const r=await deferred.userChoice;if(r.outcome==='accepted')$('instCard').hidden=true}catch(err){}deferred=null;return}
   $('instBody').innerHTML=instHTML();$('instS').classList.remove('off');return;
  }

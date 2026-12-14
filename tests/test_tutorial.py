@@ -79,21 +79,17 @@ def run(browser):
 
     # someone who already plays: home card, close it, open it
     c, pg, errs = ctx_with(browser, KNOWN)
-    ok('existing player sees the tutorial card', pg.is_visible('#tutCard'))
+    ok('existing player sees the tutorial line', pg.is_visible('#tutCard'))
     pg.click('[data-lv="3"]'); pg.wait_for_timeout(600)
     ok('existing player is not forced into the tutorial', pg.text_content('#gLv') == 'שלב 3')
     pg.click('[data-act=home]'); pg.wait_for_timeout(400)
-    pg.click('#tutCard [data-act=tutorial]'); pg.wait_for_timeout(900)
-    ok('the card starts the tutorial', pg.text_content('#gLv') == 'הדרכה' and step(pg) == '1/10')
+    pg.click('#tutCard'); pg.wait_for_timeout(900)
+    ok('the line starts the tutorial', pg.text_content('#gLv') == 'הדרכה' and step(pg) == '1/10')
     pg.click('#cbSkip'); pg.wait_for_timeout(600)
-    ok('skip from the card goes back home and hides the card', pg.is_visible('#contBtn') and pg.is_hidden('#tutCard') and saved(pg).get('tut') == 1)
+    ok('skip from the line goes back home and hides it', pg.is_visible('#contBtn') and pg.is_hidden('#tutCard') and saved(pg).get('tut') == 1)
     c.close()
 
     c, pg, errs = ctx_with(browser, KNOWN)
-    pg.click('#tutCard [data-act=tutx]'); pg.wait_for_timeout(300)
-    ok('× hides the card', pg.is_hidden('#tutCard'))
-    pg.reload(); pg.wait_for_timeout(500)
-    ok('the card stays closed after reload', pg.is_hidden('#tutCard') and saved(pg).get('tutX') == 1)
     # from the help sheet, in the middle of a level
     pg.click('[data-lv="2"]'); pg.wait_for_timeout(600)
     pg.click('#keys [data-d="1"]'); pg.wait_for_timeout(200)
@@ -107,6 +103,6 @@ def run(browser):
     pg.click('[data-act=home]'); pg.wait_for_timeout(300)
     pg.click('#resetBtn'); pg.wait_for_timeout(400); pg.fill('#resetIn', 'איפוס'); pg.click('#resetGo'); pg.wait_for_timeout(400)
     s = saved(pg)
-    ok('progress reset keeps the tutorial flags', s.get('tut') == 1 and s.get('tutX') == 1 and s['done'] == {})
+    ok('progress reset keeps the tutorial flag', s.get('tut') == 1 and s['done'] == {})
     ok('no script errors (existing player)', not errs, errs)
     c.close()

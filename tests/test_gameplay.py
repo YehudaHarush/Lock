@@ -161,10 +161,6 @@ def run(browser):
     s = saved(pg)
     ok('progress reset clears stars and keeps the player id', s['done'] == {} and s['pid'] == pid)
 
-    # install card
-    visible = pg.evaluate("!document.getElementById('instCard').hidden")
-    pg.click('[data-act=instx]'); pg.reload(); pg.wait_for_timeout(400)
-    ok('install card stays dismissed', visible and pg.evaluate("document.getElementById('instCard').hidden"))
 
     # the hint prefers digits you have not ruled out yourself (level 1: code 042, clue 738 has no correct digits)
     pg.evaluate("localStorage.setItem('lockpuzzle.v1',JSON.stringify({done:{},cur:1,seenHelp:1,prog:{},lvv:2,pid:'"+pid+"'}))")
