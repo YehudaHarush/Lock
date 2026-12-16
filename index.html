@@ -297,6 +297,7 @@ body.ingame .sbar{background:var(--bg)}
 .pri{display:block;width:100%;height:54px;border-radius:8px;background:var(--pri);color:var(--onpri);font-weight:700;font-size:17px;margin-bottom:8px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);transition:transform .12s}
 .pri:active{transform:scale(.98)}
 .sec{display:block;width:100%;height:50px;border-radius:8px;font-weight:500;color:var(--mute)}
+button[hidden]{display:none!important}
 .help{text-align:start}
 .help h2{text-align:center}
 .help ol{padding:0;margin:14px 0 20px;list-style:none;display:grid;gap:12px}
@@ -1175,7 +1176,7 @@ async function makeShare(){
  let d=null;try{d=await rpc('daily_share',{p_player:save.pid})}catch(e){}
  const sd=save.daily;
  if(!d){ // before SQL 007 runs: what the win screen already knows
-  if(!(sd&&sd.finished&&sd.day===ilToday()))throw new Error('not finished');
+  if(!(sd&&sd.finished&&sd.day===ilToday()))throw new Error('unsolved');
   d={day:sd.day,score_ms:sd.score_ms,wrong:sd.wrong||0,hints:(sd.hints||[]).length+(sd.elims||[]).length,rank:sd.rank,solvers:sd.solvers};
  }
  const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src='share-bg.webp'});
@@ -1209,7 +1210,7 @@ function drawShare(img,d){
  return c;
 }
 async function shareNow(){
- let s;try{s=await(shareP||prepShare())}catch(e){toast(NET);return}
+ let s;try{s=await(shareP||prepShare())}catch(e){toast(e.message==='unsolved'?'אפשר לשתף אחרי שפותרים את החידה של היום':NET);return}
  if(navigator.canShare&&navigator.canShare({files:[s.file]})){
   try{await navigator.share({files:[s.file],text:s.text})}
   catch(e){if(e.name==='NotAllowedError')toast('נסו ללחוץ שוב');else if(e.name!=='AbortError')toast('השיתוף לא הצליח')}

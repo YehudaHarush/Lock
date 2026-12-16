@@ -85,7 +85,7 @@ def run(browser):
     ok('win shows rank 1 of 1', 'מקום 1 מתוך 1' in pa.inner_text('#winStars'), pa.inner_text('#winStars'))
     ok('penalty time shown', 'ניקוד עם קנסות' in pa.text_content('#winStat'), pa.text_content('#winStat'))
     ok('lock shows the code', pa.evaluate("[...document.querySelectorAll('#winLock .wd')].map(t=>t.textContent).join('')") == secret)
-    ok('win screen has a share button for the daily', pa.evaluate("!document.getElementById('shareBtn').hidden"))
+    ok('win screen has a share button for the daily', pa.evaluate("getComputedStyle(document.getElementById('shareBtn')).display!=='none'"))
     pa.evaluate(SHARE_MOCK); pa.click('#shareBtn'); pa.wait_for_function('window.__shared', timeout=8000)
     sh = pa.evaluate('window.__shared')
     ok('share sends one JPEG picture', sh['n'] == 1 and sh['type'] == 'image/jpeg' and sh['name'].startswith('lock-') and sh['size'] > 30000, {k: sh[k] for k in ('n', 'type', 'name', 'size')})
@@ -96,7 +96,7 @@ def run(browser):
     ok('leaderboard opens from the win screen', 'יהודה' in pa.inner_text('#bList'))
     ok('leaderboard explains the current scoring rules', '20 שניות' in pa.text_content('#bRule') and '30 שניות' in pa.text_content('#bRule'), pa.text_content('#bRule'))
     ok('your own row is marked (אני)', '(אני)' in pa.inner_text('#bList'))
-    ok('board has a share button once you solved today', pa.evaluate("!document.getElementById('bShare').hidden"))
+    ok('board has a share button once you solved today', pa.evaluate("getComputedStyle(document.getElementById('bShare')).display!=='none'"))
     with db() as c:
         for back in (1, 2):
             c.execute("insert into daily_runs(day,player_id,nickname,started_at,finished_at) values (il_today()-%s,%s,'יהודה',now()-make_interval(days=>%s),now()-make_interval(days=>%s)+interval '2 min')", (back, pid_a, back, back))
