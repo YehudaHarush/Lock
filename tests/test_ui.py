@@ -165,6 +165,9 @@ def run_stars(browser):
     txt = pg.text_content('#helpS')
     ok('help explains stars', '3 כוכבים' in txt and 'כל 2 טעויות' in txt and 'לפחות אחד' in txt)
     pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
+    pg.click('[data-act=board] >> nth=0'); pg.wait_for_timeout(900)
+    ok('board has no share button before solving today', pg.evaluate("getComputedStyle(document.getElementById('bShare')).display==='none'"))
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
     # level: (wrong guesses, hint) -> stars the help promises
     for lv, wrong, hint, want in [(2, 1, False, 3), (3, 2, False, 2), (4, 3, True, 1), (5, 4, False, 1)]:
         pg.click(f'[data-lv="{lv}"]'); pg.wait_for_timeout(600)
@@ -177,5 +180,6 @@ def run_stars(browser):
         pg.wait_for_timeout(1800)
         got = saved(pg)['done'].get(str(lv))
         ok(f'{wrong} wrong{" + hint" if hint else ""} gives {want} star(s)', got == want, got)
+        if lv == 2: ok('level win has no share button', pg.evaluate("getComputedStyle(document.getElementById('shareBtn')).display==='none'"))
         pg.click('#win [data-act=home]'); pg.wait_for_timeout(600)
     c.close()

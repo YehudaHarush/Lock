@@ -50,7 +50,7 @@ def main():
                 try:
                     suite.run(browser)
                 except Exception as e:
-                    common.ok(f'{name} finished without crashing', False, repr(e)[:300])
+                    common.ok(f'{name} finished without crashing', False, repr(e)[:1200])
             browser.close()
     finally:
         server.terminate()

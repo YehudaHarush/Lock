@@ -117,7 +117,7 @@ def run(browser):
         key(pg, d)
     pg.wait_for_timeout(1500)
     ok('best score kept (3 stars)', saved(pg)['done'].get('1') == 3, saved(pg)['done'])
-    pg.click('#win .sec'); pg.wait_for_timeout(400)
+    pg.click('#win [data-act=home]'); pg.wait_for_timeout(400)
 
     # keyboard and hint limit
     pg.click('[data-lv="2"]'); pg.wait_for_timeout(500)
