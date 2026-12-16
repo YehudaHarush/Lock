@@ -316,6 +316,7 @@ body.ingame .sbar{background:var(--bg)}
     <div class="wst" id="winStars"></div>
     <p id="winStat"></p>
     <button class="pri" id="nextBtn" data-act="next">לשלב הבא</button>
+    <button class="sec" id="shareBtn" data-act="share" hidden>שתף תוצאה</button>
     <button class="sec" data-act="home">לכל השלבים</button>
   </div>
 </div>
@@ -465,6 +466,7 @@ body.ingame .sbar{background:var(--bg)}
     <ol id="bList"></ol>
     <p class="rule" id="bRule">ניקוד = זמן, ועוד 20 שניות לכל ניחוש שגוי ו-30 שניות לכל רמז</p>
     <button class="pri" data-act="closeboard">סגירה</button>
+    <button class="sec" id="bShare" data-act="share" hidden>שתף תוצאה</button>
     <button class="sec" data-act="editnick">שינוי כינוי</button>
   </div>
 </div>
@@ -583,8 +585,8 @@ const $=id=>document.getElementById(id);
 const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>';
 const LOCKI='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 // major.minor.patch: bump with CACHE in sw.js on every release (a test checks they match).
-// 1.0.0 launch · 1.1.0 colored clues, iPhone top bar, daily spinner · 1.2.0 levels by difficulty, version number · 1.3.0 one permanent hint that rules out a digit · 1.4.0 players: profile, stats, recovery code · 1.4.1 profile button in the top bar · 1.5.0 tutorial · 2.0.0 redesign: brass lock on green enamel · 2.1.0 moon/sun toggle, quieter home, bug reports · 2.1.1 profile buttons fill the row in the installed app · 2.1.2 pasted recovery codes keep their last character · 2.1.3 sheets scroll on small screens, back returns home, Escape closes sheets, taken names caught early · 2.1.4 short help that explains the stars
-const VERSION='2.1.4';
+// 1.0.0 launch · 1.1.0 colored clues, iPhone top bar, daily spinner · 1.2.0 levels by difficulty, version number · 1.3.0 one permanent hint that rules out a digit · 1.4.0 players: profile, stats, recovery code · 1.4.1 profile button in the top bar · 1.5.0 tutorial · 2.0.0 redesign: brass lock on green enamel · 2.1.0 moon/sun toggle, quieter home, bug reports · 2.1.1 profile buttons fill the row in the installed app · 2.1.2 pasted recovery codes keep their last character · 2.1.3 sheets scroll on small screens, back returns home, Escape closes sheets, taken names caught early · 2.1.4 short help that explains the stars · 2.2.0 share a picture of the daily result, with a streak of days
+const VERSION='2.2.0';
 const TOTAL=40;
 const KEY='lockpuzzle.v1';
 let save={done:{},cur:1,prog:{}};
@@ -815,10 +817,11 @@ function win(res){
   $('winStars').innerHTML=`<span class="rk">מקום ${res.rank} מתוך ${res.solvers}</span>`;
   $('winT').textContent='פתרת את החידה היומית';
   $('nextBtn').textContent='לטבלת היום';$('nextBtn').dataset.act='board';
+  $('shareBtn').hidden=false;prepShare();
   setTimeout(()=>{$('win').classList.remove('off');requestAnimationFrame(()=>$('winLock').classList.add('open'))},650);
   return;
  }
- $('nextBtn').dataset.act='next';
+ $('nextBtn').dataset.act='next';$('shareBtn').hidden=true;
  if(G.lv>0){save.done[G.lv]=Math.max(save.done[G.lv]||0,st);if(save.prog)delete save.prog[G.lv];store();syncProgress()}
  const s=Math.round(G.el/1000);
  $('winStat').textContent=`זמן ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} · ${G.wrong?(G.wrong===1?'ניסיון שגוי אחד':`${G.wrong} ניסיונות שגויים`):'בניסיון הראשון'}${used()?(used()===1?' · רמז אחד':` · ${used()} רמזים`):''}`;
@@ -939,6 +942,7 @@ document.addEventListener('click',e=>{
  if(a==='reset'){$('resetIn').value='';$('resetGo').disabled=true;$('resetS').classList.remove('off');setTimeout(()=>$('resetIn').focus(),350);return}
  if(a==='doreset')return doReset();
  if(a==='profile')return openProfile();
+ if(a==='share'){shareNow();return}
  if(a==='theme'){save.theme=save.theme==='dark'?'light':'dark';store();applyTheme();return}
  if(a==='bug'){$('helpS').classList.add('off');$('profS').classList.add('off');$('bugS').classList.remove('off');setTimeout(()=>$('bugIn').focus(),350);return}
  if(a==='sendbug')return sendBug();
@@ -1148,10 +1152,11 @@ async function hintDaily(){
 }
 async function openBoard(){
  const day=(save.daily&&save.daily.day===ilToday())?save.daily.day:ilToday();
- $('bSub').textContent='טוען…';loadRules();$('bList').innerHTML='';$('boardS').classList.remove('off');
+ $('bSub').textContent='טוען…';$('bShare').hidden=true;loadRules();$('bList').innerHTML='';$('boardS').classList.remove('off');
  try{
   const b=await rpc('daily_board',{p_player:save.pid,p_day:day});
   const solved=b.rows.length;syncRank(b);
+  const mine=save.daily&&save.daily.day===day&&save.daily.finished;$('bShare').hidden=!mine;if(mine)prepShare();
   $('bSub').textContent=`${b.players} שיחקו היום · ${solved} פתרו`;
   $('bList').innerHTML=solved?b.rows.map(r=>`<li class="${r.me?'me':''} ${r.rank<=3?'p'+r.rank:''}"><span class="rn">${esc(r.rank)}</span><span class="nm"><b>${esc(r.nickname)}${r.me?' (אני)':''}</b><small>${r.wrong||r.hints?[r.wrong?(r.wrong==1?'ניחוש שגוי אחד':`${esc(r.wrong)} ניחושים שגויים`):'',r.hints?(r.hints==1?'רמז אחד':`${esc(r.hints)} רמזים`):''].filter(Boolean).join(' · '):'בלי קנסות'}</small></span><span class="tm">${fmt(r.score_ms)}</span></li>`).join(''):'<li class="empty">עוד אף אחד לא פתר היום. אפשר להיות הראשונים.</li>';
  }catch(err){$('bSub').textContent=NET}
@@ -1161,6 +1166,57 @@ let rankAt=0;
 function refreshRank(){
  const t=ilToday();if(!(save.daily&&save.daily.day===t&&save.daily.finished)||Date.now()-rankAt<60000)return;
  rankAt=Date.now();rpc('daily_board',{p_player:save.pid,p_day:t}).then(syncRank).catch(()=>{});
+}
+// share a picture of today's result: made ahead of the tap, so the phone's share sheet opens right away
+const SHARE_URL='https://yehudaharush.github.io/Lock/';
+let shareP=null;
+function prepShare(){shareP=makeShare();shareP.catch(()=>{shareP=null});return shareP}
+async function makeShare(){
+ let d=null;try{d=await rpc('daily_share',{p_player:save.pid})}catch(e){}
+ const sd=save.daily;
+ if(!d){ // before SQL 007 runs: what the win screen already knows
+  if(!(sd&&sd.finished&&sd.day===ilToday()))throw new Error('not finished');
+  d={day:sd.day,score_ms:sd.score_ms,wrong:sd.wrong||0,hints:(sd.hints||[]).length+(sd.elims||[]).length,rank:sd.rank,solvers:sd.solvers};
+ }
+ const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src='share-bg.webp'});
+ await Promise.all(['80px "Suez One"','500 36px Heebo','600 64px Oswald'].map(f=>document.fonts.load(f,'אב12')));
+ const c=drawShare(img,d),blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));
+ const file=new File([blob],`lock-${d.day}.jpg`,{type:'image/jpeg'});
+ const text=`פתח את המנעול${d.num?` · החידה היומית #${d.num}`:''}\nפתרתי ב-${fmt(d.score_ms)} · מקום ${d.rank} מתוך ${d.solvers}${d.streak>1?` · ${d.streak} ימים ברצף`:''}\n${SHARE_URL}`;
+ return {file,text,d};
+}
+function rrect(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
+function drawShare(img,d){
+ const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ const B='#d4ad5c',IV='#f4efe3',MU='rgba(244,239,227,.62)';
+ x.drawImage(img,0,0,W,H);
+ let g=x.createLinearGradient(0,0,0,300);g.addColorStop(0,'rgba(6,18,13,.75)');g.addColorStop(1,'rgba(6,18,13,0)');x.fillStyle=g;x.fillRect(0,0,W,300);
+ g=x.createLinearGradient(0,H*.6,0,H);g.addColorStop(0,'rgba(6,18,13,0)');g.addColorStop(.45,'rgba(6,18,13,.72)');g.addColorStop(1,'rgba(6,18,13,.92)');x.fillStyle=g;x.fillRect(0,H*.6,W,H*.4);
+ const [,m,day]=String(d.day).split('-');
+ x.textAlign='center';x.direction='rtl';x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=18;
+ x.fillStyle=B;x.font='80px "Suez One"';x.fillText('פתח את המנעול',W/2,128);
+ x.fillStyle=MU;x.font='500 36px Heebo';x.fillText(`החידה היומית${d.num?` #${d.num}`:''} · ${+day}.${+m}`,W/2,184);
+ x.direction='ltr';x.fillStyle=IV;x.font='600 168px Oswald';x.fillText(fmt(d.score_ms),W/2,1062);
+ x.shadowBlur=0;
+ const st=[[String(d.wrong),'טעויות'],[String(d.hints),'רמזים'],[`${d.rank}/${d.solvers}`,'מקום']];if(d.streak>1)st.push([String(d.streak),'ימים ברצף']);
+ const n=st.length,gap=22,pw=(W-120-gap*(n-1))/n,ph=134;
+ st.forEach(([v,l],i)=>{const px=W-60-pw-i*(pw+gap),py=1100;
+  x.fillStyle='rgba(244,239,227,.06)';rrect(x,px,py,pw,ph,18);x.fill();x.strokeStyle='rgba(212,173,92,.5)';x.lineWidth=2;rrect(x,px,py,pw,ph,18);x.stroke();
+  x.direction='ltr';x.fillStyle=B;x.font='600 64px Oswald';x.fillText(v,px+pw/2,py+76);
+  x.direction='rtl';x.fillStyle=MU;x.font='500 28px Heebo';x.fillText(l,px+pw/2,py+114)});
+ const pct=d.solvers>=10?Math.floor((d.solvers-d.rank)/d.solvers*100):0;
+ x.fillStyle=IV;x.font='600 34px Heebo';x.fillText(pct>0?`מהיר יותר מ-${pct}% מהפותרים`:'אתם תפתחו מהר יותר?',W/2,1300);
+ return c;
+}
+async function shareNow(){
+ let s;try{s=await(shareP||prepShare())}catch(e){toast(NET);return}
+ if(navigator.canShare&&navigator.canShare({files:[s.file]})){
+  try{await navigator.share({files:[s.file],text:s.text})}
+  catch(e){if(e.name==='NotAllowedError')toast('נסו ללחוץ שוב');else if(e.name!=='AbortError')toast('השיתוף לא הצליח')}
+  return;
+ }
+ const a=document.createElement('a');a.href=URL.createObjectURL(s.file);a.download=s.file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+ try{await navigator.clipboard.writeText(s.text);toast('התמונה נשמרה והטקסט הועתק')}catch(e){toast('התמונה נשמרה')}
 }
 function renderDaily(){
  const t=ilToday(),[y,m,d]=t.split('-');

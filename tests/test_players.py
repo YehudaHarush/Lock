@@ -33,7 +33,7 @@ def run(browser):
     p = player(pid)
     ok('winning a level backs up the stars', p and p['progress']['done'].get('1') == 3, p)
     ok('backed-up player has no name yet', p and p['nickname'] is None)
-    pa.click('#win .sec'); pa.wait_for_timeout(400)
+    pa.click('#win [data-act=home]'); pa.wait_for_timeout(400)
 
     # ---------- profile and naming ----------
     pa.click('#pfBtn'); pa.wait_for_timeout(800)
