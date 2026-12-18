@@ -285,6 +285,20 @@ body.ingame .sbar{background:var(--bg)}
 #win .sc p{color:rgba(242,237,225,.8)}
 #win .pri{background:var(--brass);color:var(--dark)}
 #win .sec{color:var(--ivory);text-decoration:underline;text-underline-offset:4px}
+/* the next-level button: the one thing to tap after a win. A sheen and a soft ring once the stars land, then a slow breath. */
+#win .go{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:14px;height:64px;margin:4px 0 10px;border-radius:10px;background:linear-gradient(180deg,#d8b468,#c8a050 55%,#b88f40);box-shadow:inset 0 -3px 0 rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.35)}
+.go .gl{display:flex;flex-direction:column;align-items:center;line-height:1.15}
+.go #nextL{font-size:19px;font-weight:800}
+.go #nextS{font-size:13px;font-weight:500;opacity:.72;font-variant-numeric:tabular-nums;margin-top:2px}
+.go #nextS:empty{display:none}
+.go .ar{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.go::after{content:"";position:absolute;top:0;bottom:0;width:45%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-18deg);pointer-events:none;opacity:0}
+#win:not(.off) .go{animation:goring 2.6s ease-out 1.7s infinite}
+#win:not(.off) .go::after{animation:sheen 1.1s ease-in-out 1.5s}
+#win:not(.off) .go .ar{animation:nudge 2.6s ease-in-out 1.7s infinite}
+@keyframes goring{0%{box-shadow:inset 0 -3px 0 rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.35),0 0 0 0 rgba(200,160,80,.6)}60%,100%{box-shadow:inset 0 -3px 0 rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.35),0 0 0 12px rgba(200,160,80,0)}}
+@keyframes sheen{0%{left:-60%;opacity:1}100%{left:120%;opacity:1}}
+@keyframes nudge{0%,40%,100%{transform:none}20%{transform:translateX(-5px)}}
 .wl{width:170px;margin:0 auto}
 .wl svg{width:100%;height:auto;display:block;overflow:visible}
 .shk{transition:transform .7s cubic-bezier(.3,1.6,.5,1) .25s}
@@ -316,7 +330,7 @@ button[hidden]{display:none!important}
     <h2 id="winT">המנעול נפתח</h2>
     <div class="wst" id="winStars"></div>
     <p id="winStat"></p>
-    <button class="pri" id="nextBtn" data-act="next">לשלב הבא</button>
+    <button class="pri go" id="nextBtn" data-act="next"><span class="gl"><span id="nextL">לשלב הבא</span><small id="nextS"></small></span><svg class="ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
     <button class="sec" id="shareBtn" data-act="share" hidden>שתף תוצאה</button>
     <button class="sec" data-act="home">לכל השלבים</button>
   </div>
@@ -586,8 +600,8 @@ const $=id=>document.getElementById(id);
 const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>';
 const LOCKI='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 // major.minor.patch: bump with CACHE in sw.js on every release (a test checks they match).
-// 1.0.0 launch · 1.1.0 colored clues, iPhone top bar, daily spinner · 1.2.0 levels by difficulty, version number · 1.3.0 one permanent hint that rules out a digit · 1.4.0 players: profile, stats, recovery code · 1.4.1 profile button in the top bar · 1.5.0 tutorial · 2.0.0 redesign: brass lock on green enamel · 2.1.0 moon/sun toggle, quieter home, bug reports · 2.1.1 profile buttons fill the row in the installed app · 2.1.2 pasted recovery codes keep their last character · 2.1.3 sheets scroll on small screens, back returns home, Escape closes sheets, taken names caught early · 2.1.4 short help that explains the stars · 2.2.0 share a picture of the daily result, with a streak of days · 2.2.1 share button only after solving today
-const VERSION='2.2.1';
+// 1.0.0 launch · 1.1.0 colored clues, iPhone top bar, daily spinner · 1.2.0 levels by difficulty, version number · 1.3.0 one permanent hint that rules out a digit · 1.4.0 players: profile, stats, recovery code · 1.4.1 profile button in the top bar · 1.5.0 tutorial · 2.0.0 redesign: brass lock on green enamel · 2.1.0 moon/sun toggle, quieter home, bug reports · 2.1.1 profile buttons fill the row in the installed app · 2.1.2 pasted recovery codes keep their last character · 2.1.3 sheets scroll on small screens, back returns home, Escape closes sheets, taken names caught early · 2.1.4 short help that explains the stars · 2.2.0 share a picture of the daily result, with a streak of days · 2.2.1 share button only after solving today · 2.3.0 a clear next-level button on the win screen
+const VERSION='2.3.0';
 const TOTAL=40;
 const KEY='lockpuzzle.v1';
 let save={done:{},cur:1,prog:{}};
@@ -817,7 +831,7 @@ function win(res){
   $('winLock').innerHTML=lockSVG(G.n,G.s);
   $('winStars').innerHTML=`<span class="rk">מקום ${res.rank} מתוך ${res.solvers}</span>`;
   $('winT').textContent='פתרת את החידה היומית';
-  $('nextBtn').textContent='לטבלת היום';$('nextBtn').dataset.act='board';
+  $('nextL').textContent='לטבלת היום';$('nextS').textContent='';$('nextBtn').dataset.act='board';
   $('shareBtn').hidden=false;prepShare();
   setTimeout(()=>{$('win').classList.remove('off');requestAnimationFrame(()=>$('winLock').classList.add('open'))},650);
   return;
@@ -830,7 +844,9 @@ function win(res){
  $('winStars').innerHTML=[1,2,3].map(k=>STAR).join('');
  const last=G.lv===TOTAL;
  $('winT').textContent=last?'סיימת את כל השלבים':'המנעול נפתח';
- $('nextBtn').textContent=G.lv===0?'אתגר חדש':last?'אתגר אקראי':'לשלב הבא';
+ const nx=G.lv+1,nt=G.lv>0&&!last?tierOf(nx):null;
+ $('nextL').textContent=G.lv===0?'אתגר חדש':last?'אתגר אקראי':'לשלב הבא';
+ $('nextS').textContent=G.lv===0?'חידת מומחה חדשה':nt?`שלב ${nx} · ${nx%10===1?'דרגה חדשה: ':''}${nt.name}`:'';
  setTimeout(()=>{
   $('win').classList.remove('off');
   requestAnimationFrame(()=>$('winLock').classList.add('open'));
@@ -973,6 +989,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Enter'&&document.activeElement&&document.activeElement.id==='nickIn'){saveNick();return}
  if(e.key==='Enter'&&document.activeElement&&document.activeElement.id==='resetIn'){doReset();return}
  if(e.key==='Enter'&&document.activeElement&&document.activeElement.id==='restIn'){doRestore();return}
+ if(e.key==='Enter'&&!$('win').classList.contains('off')&&!(document.activeElement&&document.activeElement.closest('#win'))){$('nextBtn').click();e.preventDefault();return}
  if(e.key==='Escape'){const op=[...document.querySelectorAll('.sheet:not(.off)')];if(op.length){op[op.length-1].classList.add('off');if(document.activeElement)document.activeElement.blur();e.preventDefault()}return}
  if(document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))return; // typing in a box is not playing
  if(view!=='game'||!G)return;

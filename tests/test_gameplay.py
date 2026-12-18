@@ -105,6 +105,7 @@ def run(browser):
     ok('win sheet appears', 'off' not in pg.get_attribute('#win', 'class'))
     ok('2 stars saved after one hint', saved(pg)['done'].get('1') == 2, saved(pg)['done'])
     ok('saved progress of a solved level is cleared', '1' not in saved(pg)['prog'])
+    ok('next button names the next level', pg.text_content('#nextS') == 'שלב 2 · קל', pg.text_content('#nextS'))
     pg.click('#nextBtn'); pg.wait_for_timeout(700)
     ok('"next" opens level 2', pg.text_content('#gLv') == 'שלב 2')
 
@@ -117,7 +118,9 @@ def run(browser):
         key(pg, d)
     pg.wait_for_timeout(1500)
     ok('best score kept (3 stars)', saved(pg)['done'].get('1') == 3, saved(pg)['done'])
-    pg.click('#win [data-act=home]'); pg.wait_for_timeout(400)
+    pg.keyboard.press('Enter'); pg.wait_for_timeout(700)
+    ok('Enter on the win sheet opens the next level', pg.text_content('#gLv') == 'שלב 2' and 'off' in pg.get_attribute('#win', 'class'))
+    pg.click('.gh [data-act=home]'); pg.wait_for_timeout(400)
 
     # keyboard and hint limit
     pg.click('[data-lv="2"]'); pg.wait_for_timeout(500)
@@ -131,6 +134,12 @@ def run(browser):
     # last level, then random
     pg.evaluate("const s=JSON.parse(localStorage.getItem('lockpuzzle.v1'));for(let i=1;i<40;i++)s.done[i]=3;localStorage.setItem('lockpuzzle.v1',JSON.stringify(s))")
     pg.reload(); pg.wait_for_timeout(500)
+    pg.click('[data-lv="10"]'); pg.wait_for_timeout(500)
+    for d in ANS[10]:
+        key(pg, d)
+    pg.wait_for_timeout(1500)
+    ok('last level of a tier announces the new tier', pg.text_content('#nextS') == 'שלב 11 · דרגה חדשה: בינוני', pg.text_content('#nextS'))
+    pg.click('#win [data-act=home]'); pg.wait_for_timeout(400)
     pg.click('[data-lv="40"]'); pg.wait_for_timeout(500)
     ok('level 40 has 4 digits', pg.evaluate("document.querySelectorAll('#slots .s').length") == 4)
     for d in ANS[40]:
@@ -138,6 +147,7 @@ def run(browser):
     pg.wait_for_timeout(1500)
     ok('finishing level 40 shows the final title', pg.text_content('#winT') == 'סיימת את כל השלבים')
     ok('then offers a random challenge', pg.text_content('#nextBtn') == 'אתגר אקראי')
+    ok('with no level line under it', pg.text_content('#nextS') == '')
     pg.click('#nextBtn'); pg.wait_for_timeout(800)
     ok('random challenge opens', pg.text_content('#gLv') == 'אתגר אקראי')
     pg.click('.gh [data-act=home]'); pg.wait_for_timeout(400)
