@@ -31,7 +31,7 @@ def run(browser):
     pg.click('[data-lv="1"]'); pg.wait_for_timeout(700)
     ok('tutorial works offline', pg.text_content('#gLv') == 'הדרכה')
     pg.click('#cbSkip'); pg.wait_for_timeout(600)
-    ok('levels playable offline', pg.evaluate("document.querySelectorAll('.clue').length") == 5)
+    ok('levels playable offline', pg.evaluate("document.querySelectorAll('.clue').length") == 6)
     ctx.close()
 
     # layouts: home and the 7-clue daily puzzle (the tallest screen)

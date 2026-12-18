@@ -6,8 +6,8 @@ const path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const start = html.indexOf('//ENGINE-START'), end = html.indexOf('//ENGINE-END');
 if (start < 0 || end < 0) { console.error('FAIL engine markers not found in index.html'); process.exit(1); }
-const api = new Function(html.slice(start, end) + '\nreturn {build, levelData, tierOf, solCount, fits, TIERS, grade, ORDER, rawLevel};')();
-const { build, levelData, tierOf, solCount, fits, TIERS, grade, ORDER, rawLevel } = api;
+const api = new Function(html.slice(start, end) + '\nreturn {build, levelData, tierOf, solCount, fits, TIERS, grade, ORDER, rawLevel, PINNED};')();
+const { build, levelData, tierOf, solCount, fits, TIERS, grade, ORDER, rawLevel, PINNED } = api;
 
 let fails = 0;
 const ok = (name, cond, info = '') => { console.log((cond ? 'PASS ' : 'FAIL ') + name + (info !== '' ? ' | ' + info : '')); if (!cond) fails++; };
@@ -24,20 +24,25 @@ for (let lv = 1; lv <= 40; lv++) {
 ok('40 levels have exactly one solution', bad === 0, bad);
 ok('40 levels have clue counts in range', range === 0, range);
 ok('levels are deterministic', JSON.stringify(levelData(23)) === JSON.stringify(levelData(23)));
-ok('level 1 is the classic puzzle (042)', levelData(1).s.join('') === '042');
+ok('the classic puzzle (042) is level 5', levelData(5).s.join('') === '042');
+const zeroClues = d => d.clues.filter(k => k.b + k.c === 0).length;
+ok('level 1 is a gentle opener (mostly "no correct digits" clues)', zeroClues(levelData(1)) >= 4, zeroClues(levelData(1)));
 
-// Levels are ordered easiest to hardest inside each tier
+// Levels are ordered easiest to hardest inside each tier (the hand-placed slots in PINNED aside)
 const scores = [];
-for (let lv = 1; lv <= 40; lv++) scores.push(lv === 1 ? -1 : grade(levelData(lv)).score);
+for (let lv = 1; lv <= 40; lv++) scores.push(PINNED[lv] ? null : grade(levelData(lv)).score);
 let rising = true;
-for (let t = 0; t < 4; t++) for (let i = 1; i < 10; i++) if (scores[t * 10 + i] < scores[t * 10 + i - 1]) rising = false;
+for (let t = 0; t < 4; t++) { let prev = -1; for (let i = 0; i < 10; i++) { const v = scores[t * 10 + i]; if (v === null) continue; if (v < prev) rising = false; prev = v; } }
 ok('difficulty rises within each tier', rising, scores.join(','));
 const expected = [];
 for (let t = 0; t < 4; t++) {
   const ids = [...Array(10)].map((_, i) => t * 10 + i + 1);
-  const g = ids.map(src => ({ src, s: src === 1 ? -1 : grade(rawLevel(src)).score }));
+  const pinned = Object.entries(PINNED).filter(([lv]) => Math.floor((lv - 1) / 10) === t);
+  const g = ids.filter(src => !pinned.some(([, s]) => s === src)).map(src => ({ src, s: grade(rawLevel(src)).score }));
   g.sort((a, b) => a.s - b.s || a.src - b.src);
-  expected.push(g.map(x => x.src));
+  const row = g.map(x => x.src);
+  for (const [lv, src] of pinned.sort((a, b) => a[0] - b[0])) row.splice((lv - 1) % 10, 0, src);
+  expected.push(row);
 }
 ok('ORDER matches the grader (recompute ORDER if this fails)', JSON.stringify(expected) === JSON.stringify(ORDER), JSON.stringify(expected));
 const flat = ORDER.flat();
