@@ -13,6 +13,7 @@ The look is a brass combination lock on bottle-green enamel: you dial the code i
 ## Features
 
 - **40 levels** in four tiers: Easy and Medium (3-digit codes), then Hard and Expert (4-digit codes). Within each tier, levels get harder as you go.
+- **Vaults**: the home screen is a map of the tiers. Each tier is a vault that opens once you have enough stars (Medium 15, Hard 35, Expert 60), with a bar showing how many more you need. A new tier is one row in `TIERS` (with its `need`) and one row in `ORDER`.
 - **Random challenge**: a new Expert puzzle every time
 - **Daily puzzle**: everyone gets the same puzzle each day, with a shared leaderboard
 - **One hint per level**: it rules out a digit that isn't in the code, for good (it can't be undone, even by resetting the level)

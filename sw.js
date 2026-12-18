@@ -1,4 +1,4 @@
-const CACHE = 'lock-2.3.0';
+const CACHE = 'lock-2.4.0';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'heebo-hebrew.woff2', 'heebo-latin.woff2', 'suez-hebrew.woff2', 'suez-latin.woff2', 'oswald-latin.woff2', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'share-bg.webp'];
 
 self.addEventListener('install', e => {
