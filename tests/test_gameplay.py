@@ -60,7 +60,7 @@ def run(browser):
     ok('slots clear after a wrong guess', slots(pg) == '', slots(pg))
 
     # level reset keeps time and wrong count
-    key(pg, '0'); pg.click('.t[data-d="8"]'); t1 = saved(pg)['prog']['1']['el']
+    key(pg, '0'); pg.click('.t[data-d="7"]'); t1 = saved(pg)['prog']['1']['el']
     pg.click('#rstBtn'); pg.click('#rstBtn'); pg.wait_for_timeout(200)
     s = saved(pg)['prog']['1']
     ok('level reset clears code and marks', slots(pg) == '' and s['marks'] == {}, s)
@@ -172,14 +172,14 @@ def run(browser):
     ok('progress reset clears stars and keeps the player id', s['done'] == {} and s['pid'] == pid)
 
 
-    # the hint prefers digits you have not ruled out yourself (level 1: code 042, clue 738 has no correct digits)
-    pg.evaluate("localStorage.setItem('lockpuzzle.v1',JSON.stringify({done:{},cur:1,seenHelp:1,prog:{},lvv:2,pid:'"+pid+"'}))")
+    # the hint prefers digits you have not ruled out yourself (level 5, the classic: code 042, clue 738 has no correct digits)
+    pg.evaluate("localStorage.setItem('lockpuzzle.v1',JSON.stringify({done:{1:3,2:3,3:3,4:3},cur:1,seenHelp:1,prog:{},lvv:3,vopen:[0]}))")  # no pid: a new player, so these stars don't reach the old player's server copy
     picks = []
     for _ in range(6):
-        pg.evaluate("const s=JSON.parse(localStorage.getItem('lockpuzzle.v1'));s.prog['1']={entry:[null,null,null],marks:{1:1,5:1,6:1},hints:[],burned:[],wrong:0,el:0};localStorage.setItem('lockpuzzle.v1',JSON.stringify(s))")
-        pg.reload(); pg.wait_for_timeout(300); pg.click('[data-lv="1"]'); pg.wait_for_timeout(400)
+        pg.evaluate("const s=JSON.parse(localStorage.getItem('lockpuzzle.v1'));s.prog['5']={entry:[null,null,null],marks:{1:1,5:1,6:1},hints:[],burned:[],wrong:0,el:0};localStorage.setItem('lockpuzzle.v1',JSON.stringify(s))")
+        pg.reload(); pg.wait_for_timeout(300); pg.click('[data-lv="5"]'); pg.wait_for_timeout(400)
         pg.click('#hintBtn'); pg.wait_for_timeout(200)
-        picks.append(saved(pg)['prog']['1']['burned'])
+        picks.append(saved(pg)['prog']['5']['burned'])
         pg.click('.gh [data-act=home]'); pg.wait_for_timeout(200)
     ok('hint skips digits you already ruled out', all(p == [9] for p in picks), picks)
 
@@ -187,9 +187,9 @@ def run(browser):
     pg.evaluate("localStorage.setItem('lockpuzzle.v1',JSON.stringify({done:{'1':3,'11':2,'18':1},cur:1,seenHelp:1,prog:{},pid:'"+pid+"'}))")
     pg.reload(); pg.wait_for_timeout(400)
     d = saved(pg)['done']
-    ok('old stars moved to the new level numbers', d == {'1': 3, '12': 2, '11': 1} and saved(pg).get('lvv') == 3, d)
+    ok('old stars moved to the new level numbers', d == {'5': 3, '12': 2, '11': 1} and saved(pg).get('lvv') == 3, d)
     pg.reload(); pg.wait_for_timeout(300)
-    ok('stars are moved only once', saved(pg)['done'] == {'1': 3, '12': 2, '11': 1}, saved(pg)['done'])
+    ok('stars are moved only once', saved(pg)['done'] == {'5': 3, '12': 2, '11': 1}, saved(pg)['done'])
 
     ok('no script errors (gameplay)', not errs, errs)
     ctx.close()
