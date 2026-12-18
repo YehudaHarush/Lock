@@ -105,11 +105,36 @@ body.ingame .sbar{background:var(--bg)}
 
 <style>
 .lv{max-width:560px;margin:0 auto;padding:4px max(20px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 28px) max(20px,env(safe-area-inset-left,0px))}
-.tier{margin-top:24px}
-.th{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px;padding-bottom:6px;border-bottom:1px solid var(--line)}
-.th h2{font:400 22px/1.2 var(--head);margin:0}
-.th h2 small{font:400 13px Heebo,sans-serif;color:var(--mute);margin-inline-start:8px}
-.th span{font:500 15px var(--num);color:var(--mute)}
+/* the level map: one vault per tier, joined by a short engraved line, top to bottom */
+.vault{position:relative;margin-top:24px}
+.vault+.vault{margin-top:34px}
+.vault+.vault::before{content:"";position:absolute;top:-30px;height:24px;left:50%;border-left:2px dotted var(--line)}
+.vh{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;margin-bottom:12px}
+.vi{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--enamel);color:var(--brass)}
+.vi svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;overflow:visible}
+.vn b{display:block;font:400 22px/1.15 var(--head)}
+.vn small{display:block;font-size:13px;color:var(--mute);margin-top:1px}
+.vs{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font:500 15px var(--num);color:var(--mute);font-variant-numeric:tabular-nums}
+.vs i{font-style:normal;display:flex;align-items:center;gap:3px;color:light-dark(#94732f,#c8a050)}
+.vs i svg,.vb svg{width:13px;height:13px;fill:currentColor}
+.vault.shut .vh{margin-bottom:0}
+.vault.shut .vi{background:transparent;color:var(--mute);box-shadow:inset 0 0 0 1.5px var(--line)}
+.vault.shut .vn b{color:var(--mute)}
+.vault.next{border-radius:12px;padding:14px;background:var(--plate);box-shadow:inset 0 0 0 1px var(--line)}
+.vault.next .vi{color:var(--brass);box-shadow:inset 0 0 0 1.5px var(--brass)}
+.vault.next .vn b{color:var(--ink)}
+.vb{margin-top:14px}
+.vb .bar{height:8px;border-radius:4px;background:light-dark(#d6ccb4,#0e261f);overflow:hidden}
+.vb .bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#b88f40,#d8b468);transform-origin:right;animation:fill .9s cubic-bezier(.2,.8,.2,1) both}
+[dir=ltr] .vb .bar i{transform-origin:left}
+@keyframes fill{from{transform:scaleX(0)}}
+.vb p{display:flex;justify-content:space-between;align-items:center;margin:8px 0 0;font-size:14.5px;font-weight:500}
+.vb p span:last-child{display:flex;align-items:center;gap:3px;font:500 14px var(--num);color:var(--mute)}
+.vault.fresh .vi{animation:vpop .9s cubic-bezier(.3,1.6,.5,1) .2s both}
+.vault.fresh .vi .shk2{animation:vlift .7s cubic-bezier(.3,1.6,.5,1) .5s both}
+.vault.fresh .grid{animation:rise .5s .45s both}
+@keyframes vpop{0%{transform:scale(.6);box-shadow:0 0 0 0 rgba(200,160,80,.7)}60%{transform:scale(1.12)}100%{transform:none;box-shadow:0 0 0 14px rgba(200,160,80,0)}}
+@keyframes vlift{from{transform:translateY(3px)}}
 .grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
 .cell{aspect-ratio:1;border-radius:8px;background:var(--plate);box-shadow:inset 0 0 0 1px var(--line),inset 0 2px 0 light-dark(rgba(255,255,255,.55),rgba(255,255,255,.04));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font:600 22px/1 var(--num);color:var(--ink);transition:transform .15s}
 .cell:active{transform:scale(.94)}
@@ -118,6 +143,7 @@ body.ingame .sbar{background:var(--bg)}
 .cell .st svg.on{fill:light-dark(#94732f,#c8a050)}
 .cell.now{background:var(--enamel);color:var(--brass);box-shadow:0 0 0 2px var(--brass)}
 .cell.now .st svg{fill:rgba(200,160,80,.28)}
+.vault.shut .grid{display:none}
 .cell.lock{color:var(--mute);background:transparent;box-shadow:inset 0 0 0 1px var(--line);cursor:default}
 .cell.lock svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;opacity:.75}
 .extra{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:30px}
@@ -285,6 +311,12 @@ body.ingame .sbar{background:var(--bg)}
 #win .sc p{color:rgba(242,237,225,.8)}
 #win .pri{background:var(--brass);color:var(--dark)}
 #win .sec{color:var(--ivory);text-decoration:underline;text-underline-offset:4px}
+/* goal line under the result: how close the next vault is, or that one just opened */
+.wv{margin:-6px auto 18px;max-width:300px;font-size:14px;color:rgba(242,237,225,.85)}
+.wv[hidden]{display:none}
+.wv .bar{height:6px;border-radius:3px;background:rgba(0,0,0,.28);overflow:hidden;margin-top:7px}
+.wv .bar i{display:block;height:100%;background:var(--brass);border-radius:3px;transition:width .9s cubic-bezier(.2,.8,.2,1) .9s}
+.wv.new{color:var(--brass);font-weight:700;font-size:15px;animation:rise .5s 1s both}
 /* the next-level button: the one thing to tap after a win. A sheen and a soft ring once the stars land, then a slow breath. */
 #win .go{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:14px;height:64px;margin:4px 0 10px;border-radius:10px;background:linear-gradient(180deg,#d8b468,#c8a050 55%,#b88f40);box-shadow:inset 0 -3px 0 rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.35)}
 .go .gl{display:flex;flex-direction:column;align-items:center;line-height:1.15}
@@ -330,6 +362,7 @@ button[hidden]{display:none!important}
     <h2 id="winT">המנעול נפתח</h2>
     <div class="wst" id="winStars"></div>
     <p id="winStat"></p>
+    <div class="wv" id="winVault" hidden></div>
     <button class="pri go" id="nextBtn" data-act="next"><span class="gl"><span id="nextL">לשלב הבא</span><small id="nextS"></small></span><svg class="ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
     <button class="sec" id="shareBtn" data-act="share" hidden>שתף תוצאה</button>
     <button class="sec" data-act="home">לכל השלבים</button>
@@ -345,7 +378,7 @@ button[hidden]{display:none!important}
       <li><span class="ic">≠</span><span>אין ספרה כפולה, ו-0 יכול להיות ראשון.</span></li>
       <li><span class="ic" style="color:var(--mute);text-decoration:line-through">7</span><span>הקשה על ספרה מסמנת: "לא בקוד", "בקוד", ניקוי.</span></li>
       <li><span class="ic" style="color:var(--rust);text-decoration:line-through">4</span><span>רמז אחד בכל שלב פוסל ספרה שלא בקוד.</span></li>
-      <li><span class="ic star"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg></span><span><b>3 כוכבים</b> בכל שלב. רמז או כל 2 טעויות מורידים כוכב, ולפחות אחד תמיד נשאר.</span></li>
+      <li><span class="ic star"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg></span><span><b>3 כוכבים</b> בכל שלב. רמז או כל 2 טעויות מורידים כוכב, ולפחות אחד תמיד נשאר. הכוכבים פותחים את הכספות של הדרגות הבאות.</span></li>
     </ol>
     <button class="pri" data-act="closehelp">הבנתי</button>
     <button class="sec tutb" data-act="tutorial">להדרכה צעד אחרי צעד</button>
@@ -530,10 +563,11 @@ const fb=(g,s)=>{let b=0,c=0;for(let i=0;i<g.length;i++){if(g[i]===s[i])b++;else
 const fits=(p,cl)=>cl.every(k=>{const f=fb(k.g,p);return f[0]===k.b&&f[1]===k.c});
 const solCount=(n,cl)=>{let k=0;for(const p of perms(n))if(fits(p,cl)&&++k>1)break;return k};
 const TIERS=[
- {name:'קל',sub:'3 ספרות',len:3,lo:.14,min:0,minC:4,maxC:6,zero:1},
- {name:'בינוני',sub:'3 ספרות',len:3,lo:.06,min:2,minC:3,maxC:5,zero:0},
- {name:'קשה',sub:'4 ספרות',len:4,lo:.08,min:1,minC:4,maxC:7,zero:0},
- {name:'מומחה',sub:'4 ספרות',len:4,lo:.03,min:2,minC:4,maxC:7,zero:-1}
+ // need: total stars that open this tier's vault. A new tier = a row here + a row in ORDER.
+ {name:'קל',sub:'3 ספרות',len:3,lo:.14,min:0,minC:4,maxC:6,zero:1,need:0},
+ {name:'בינוני',sub:'3 ספרות',len:3,lo:.06,min:2,minC:3,maxC:5,zero:0,need:15},
+ {name:'קשה',sub:'4 ספרות',len:4,lo:.08,min:1,minC:4,maxC:7,zero:0,need:35},
+ {name:'מומחה',sub:'4 ספרות',len:4,lo:.03,min:2,minC:4,maxC:7,zero:-1,need:60}
 ];
 const CLASSIC={s:[0,4,2],clues:[{g:[6,8,2],b:1,c:0},{g:[6,1,4],b:0,c:1},{g:[2,0,6],b:0,c:2},{g:[7,3,8],b:0,c:0},{g:[8,7,0],b:0,c:1}]};
 const shuffle=(a,r)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -570,7 +604,6 @@ function build(t,seed){
  }
  return last;
 }
-const tierOf=lv=>TIERS[Math.min(3,Math.floor((lv-1)/10))];
 // Human-like difficulty: narrow each position's possible digits using one clue at a time,
 // then two clues together, then all clues at once (case analysis). Harder steps cost more.
 function grade(d){
@@ -590,19 +623,27 @@ function grade(d){
 }
 // Puzzle source for each level slot, sorted easiest to hardest by grade() within each tier.
 // tests/engine.js checks this still matches grade(); recompute it if the generator changes.
-const ORDER=[[1,3,7,8,9,5,6,2,4,10],[18,11,13,16,12,15,14,17,19,20],[24,23,22,25,27,21,30,26,28,29],[31,34,35,37,38,36,33,32,39,40]];
-const sourceOf=lv=>ORDER[Math.floor((lv-1)/10)][(lv-1)%10];
+// Two hand-placed slots: level 1 opens with puzzle 9 (mostly "no correct digits" clues, the gentlest
+// for a person), and the classic riddle (puzzle 1) takes its place at level 5. Players found it hard to start with.
+const PINNED={1:9,5:1};
+const ORDER=[[9,3,7,8,1,5,6,2,4,10],[18,11,13,16,12,15,14,17,19,20],[24,23,22,25,27,21,30,26,28,29],[31,34,35,37,38,36,33,32,39,40]];
+// level numbers run through the tiers in order: tier ti holds levels TSTART[ti]+1 .. TSTART[ti]+ORDER[ti].length
+const TSTART=ORDER.reduce((a,row,i)=>(a.push(i?a[i-1]+ORDER[i-1].length:0),a),[]);
+const TOTAL=TSTART[TSTART.length-1]+ORDER[ORDER.length-1].length;
+const tierIdx=lv=>{let t=0;while(t<ORDER.length-1&&lv>TSTART[t+1])t++;return t};
+const tierOf=lv=>TIERS[tierIdx(lv)];
+const sourceOf=lv=>{const t=tierIdx(lv);return ORDER[t][lv-1-TSTART[t]]};
 const rawLevel=src=>src===1?CLASSIC:build(tierOf(src),src*9973+17);
 const levelData=lv=>rawLevel(sourceOf(lv));
 //ENGINE-END
 
 const $=id=>document.getElementById(id);
 const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>';
+const OPENI='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path class="shk2" d="M8 11V6.5a4 4 0 0 1 7.7-1.6"/></svg>';
 const LOCKI='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 // major.minor.patch: bump with CACHE in sw.js on every release (a test checks they match).
-// 1.0.0 launch · 1.1.0 colored clues, iPhone top bar, daily spinner · 1.2.0 levels by difficulty, version number · 1.3.0 one permanent hint that rules out a digit · 1.4.0 players: profile, stats, recovery code · 1.4.1 profile button in the top bar · 1.5.0 tutorial · 2.0.0 redesign: brass lock on green enamel · 2.1.0 moon/sun toggle, quieter home, bug reports · 2.1.1 profile buttons fill the row in the installed app · 2.1.2 pasted recovery codes keep their last character · 2.1.3 sheets scroll on small screens, back returns home, Escape closes sheets, taken names caught early · 2.1.4 short help that explains the stars · 2.2.0 share a picture of the daily result, with a streak of days · 2.2.1 share button only after solving today · 2.3.0 a clear next-level button on the win screen
-const VERSION='2.3.0';
-const TOTAL=40;
+// 1.0.0 launch · 1.1.0 colored clues, iPhone top bar, daily spinner · 1.2.0 levels by difficulty, version number · 1.3.0 one permanent hint that rules out a digit · 1.4.0 players: profile, stats, recovery code · 1.4.1 profile button in the top bar · 1.5.0 tutorial · 2.0.0 redesign: brass lock on green enamel · 2.1.0 moon/sun toggle, quieter home, bug reports · 2.1.1 profile buttons fill the row in the installed app · 2.1.2 pasted recovery codes keep their last character · 2.1.3 sheets scroll on small screens, back returns home, Escape closes sheets, taken names caught early · 2.1.4 short help that explains the stars · 2.2.0 share a picture of the daily result, with a streak of days · 2.2.1 share button only after solving today · 2.3.0 a clear next-level button on the win screen · 2.4.0 a map of vaults that open with stars · 2.4.1 a gentler first level; the classic riddle moves to level 5
+const VERSION='2.4.1';
 const KEY='lockpuzzle.v1';
 let save={done:{},cur:1,prog:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s.done==='object')save=Object.assign(save,s,{prog:s.prog||{}})}catch(e){}
@@ -621,6 +662,27 @@ if((save.lvv||1)<2){ // levels were reordered by difficulty: move each level's s
  const map={};ORDER.forEach((row,t)=>row.forEach((src,i)=>map[src]=t*10+i+1));
  const mv=o=>{const r={};for(const k in o){if(/^\d+$/.test(k)&&map[k])r[map[k]]=o[k];else r[k]=o[k]}return r};
  save.done=mv(save.done||{});save.prog=mv(save.prog||{});save.lvv=2;store();
+}
+
+// ---- vaults: each tier is a vault that opens once the player has earned its stars ----
+const starTotal=()=>Object.values(save.done||{}).reduce((a,b)=>a+(+b||0),0);
+const tierIds=ti=>Array.from({length:ORDER[ti].length},(_,i)=>TSTART[ti]+i+1);
+// a vault stays open once opened; one with a solved level in it is open too (a restore on a new phone keeps it)
+const vaultOpen=ti=>ti===0||starTotal()>=TIERS[ti].need||(save.vopen||[]).includes(ti)||tierIds(ti).some(i=>save.done[i]);
+const levelOpen=lv=>lv>=1&&lv<=TOTAL&&vaultOpen(tierIdx(lv))&&(lv===TSTART[tierIdx(lv)]+1||!!save.done[lv-1]||!!save.done[lv]);
+const nextVault=()=>{for(let t=1;t<TIERS.length;t++)if(!vaultOpen(t))return t;return -1};
+// levels still to improve, weakest first: where to send a player who needs stars for the next vault
+const weakest=()=>{let b=0;for(let i=1;i<=TOTAL;i++)if(save.done[i]&&save.done[i]<3&&(!b||save.done[i]<save.done[b]))b=i;return b};
+// remember opened vaults; returns the ones opened since the last call (for the "new vault" moment)
+function markVaults(){
+ const was=save.vopen||[],now=TIERS.map((_,t)=>t).filter(vaultOpen),fresh=now.filter(t=>!was.includes(t));
+ if(fresh.length){save.vopen=now;store()}
+ return fresh;
+}
+if((save.lvv||1)<3){ // levels opened one after another before vaults: keep every tier a player could already reach
+ const keep=[0];
+ for(let t=1;t<TIERS.length;t++)if(save.done[TSTART[t]]||tierIds(t).some(i=>save.done[i]))keep.push(t);
+ save.vopen=[...new Set([...(save.vopen||[]),...keep,...TIERS.map((_,t)=>t).filter(vaultOpen)])];save.lvv=3;store();
 }
 
 function lockSVG(k,digits,cls){
@@ -667,23 +729,36 @@ function renderHome(){
  const ini=(save.nick||'').trim().charAt(0);
  if(ini)$('pfAv').textContent=ini;else $('pfAv').innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c1.2-3.8 4.2-5.6 7.5-5.6s6.3 1.8 7.5 5.6"/></svg>';
  renderDaily();refreshRank();syncTutCard();if(typeof syncInstCard==='function')syncInstCard();
- const next=firstOpen();
- $('contBtn').textContent=next>TOTAL?'כל השלבים הושלמו':`${Object.keys(save.done).length?'המשך':'התחל'} · שלב ${next}`;
- setDial(Math.min(next,TOTAL),next>TOTAL?'כל 40 השלבים פתוחים':`השלב שלך על החוגה: ${next} · ${tierOf(next).name}`);
- const tot=Object.values(save.done).reduce((a,b)=>a+b,0);
+ const next=firstOpen(),tot=starTotal(),nv=nextVault(),fresh=markVaults();
+ const toGo=nv>0?TIERS[nv].need-tot:0,wk=weakest();
+ const cb=$('contBtn');
+ if(next===0){ // everything open is solved: more stars open the next vault
+  cb.textContent=wk?`שפרו כוכבים · שלב ${wk}`:'אתגר אקראי';cb.dataset.lv=wk||0;
+  setDial(TSTART[nv]+1,`עוד ${toGo} ★ לפתיחת ״${TIERS[nv].name}״`);
+ }else{
+  cb.textContent=next>TOTAL?'כל השלבים הושלמו':`${Object.keys(save.done).length?'המשך':'התחל'} · שלב ${next}`;cb.dataset.lv=next>TOTAL?0:next;
+  setDial(Math.min(next,TOTAL),next>TOTAL?`כל ${TOTAL} השלבים פתוחים`:`השלב שלך על החוגה: ${next} · ${tierOf(next).name}`);
+ }
  $('totStars').textContent=`${tot} / ${TOTAL*3}`;
+ const ST=k=>STAR.replace('<svg',`<svg class="${k?'on':''}"`);
  $('levels').innerHTML=TIERS.map((t,ti)=>{
-  const ids=Array.from({length:10},(_,i)=>ti*10+i+1);
-  const solved=ids.filter(i=>save.done[i]).length;
-  return `<div class="tier"><div class="th"><h2>${t.name}<small>${t.sub}</small></h2><span>${solved}/10</span></div><div class="grid">${ids.map(i=>{
-   const st=save.done[i]||0,open=i===1||save.done[i-1]||st;
-   if(!open)return `<button class="cell lock" aria-label="שלב ${i} נעול" disabled>${LOCKI}</button>`;
+  const ids=tierIds(ti),open=vaultOpen(ti);
+  const solved=ids.filter(i=>save.done[i]).length,stars=ids.reduce((a,i)=>a+(save.done[i]||0),0);
+  const head=(cls,right)=>`<section class="vault ${cls}" data-tier="${ti}"><div class="vh"><span class="vi">${open?OPENI:LOCKI}</span><span class="vn"><b>${t.name}</b><small>${t.sub} · ${ids.length} שלבים</small></span>${right}</div>`;
+  if(!open){
+   if(ti!==nv)return head('shut',`<span class="vs"><i>${STAR}${t.need}</i></span>`)+'</section>';
+   const pct=Math.min(100,Math.round(tot/t.need*100));
+   return head('shut next',`<span class="vs"><i>${STAR}${t.need}</i></span>`)+`<div class="vb" aria-label="${tot} מתוך ${t.need} כוכבים"><div class="bar"><i style="width:${pct}%"></i></div><p><span>עוד ${toGo} ★ לפתיחה</span><span dir="ltr">${tot} / ${t.need}</span></p></div></section>`;
+  }
+  return head(fresh.includes(ti)&&ti?'fresh':'',`<span class="vs"><span dir="ltr">${solved}/${ids.length}</span><i dir="ltr">${STAR}${stars}/${ids.length*3}</i></span>`)+`<div class="grid">${ids.map(i=>{
+   const st=save.done[i]||0;
+   if(!levelOpen(i))return `<button class="cell lock" aria-label="שלב ${i} נעול" disabled>${LOCKI}</button>`;
    const cls=st?'done':i===next?'now':'';
-   return `<button class="cell ${cls}" data-act="play" data-lv="${i}" aria-label="שלב ${i}">${i}<span class="st">${[1,2,3].map(k=>STAR.replace('<svg',`<svg class="${k<=st?'on':''}"`)).join('')}</span></button>`;
-  }).join('')}</div></div>`;
+   return `<button class="cell ${cls}" data-act="play" data-lv="${i}" aria-label="שלב ${i}">${i}<span class="st">${[1,2,3].map(k=>ST(k<=st)).join('')}</span></button>`;
+  }).join('')}</div></section>`;
  }).join('');
 }
-const firstOpen=()=>{for(let i=1;i<=TOTAL;i++)if(!save.done[i])return i;return TOTAL+1};
+const firstOpen=()=>{let all=true;for(let i=1;i<=TOTAL;i++)if(!save.done[i]){all=false;if(levelOpen(i))return i}return all?TOTAL+1:0};
 
 function show(v){
  view=v;
@@ -832,11 +907,12 @@ function win(res){
   $('winStars').innerHTML=`<span class="rk">מקום ${res.rank} מתוך ${res.solvers}</span>`;
   $('winT').textContent='פתרת את החידה היומית';
   $('nextL').textContent='לטבלת היום';$('nextS').textContent='';$('nextBtn').dataset.act='board';
-  $('shareBtn').hidden=false;prepShare();
+  $('shareBtn').hidden=false;$('winVault').hidden=true;prepShare();
   setTimeout(()=>{$('win').classList.remove('off');requestAnimationFrame(()=>$('winLock').classList.add('open'))},650);
   return;
  }
  $('nextBtn').dataset.act='next';$('shareBtn').hidden=true;
+ const was=TIERS.map((_,t)=>vaultOpen(t)),tot0=starTotal();
  if(G.lv>0){save.done[G.lv]=Math.max(save.done[G.lv]||0,st);if(save.prog)delete save.prog[G.lv];store();syncProgress()}
  const s=Math.round(G.el/1000);
  $('winStat').textContent=`זמן ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} · ${G.wrong?(G.wrong===1?'ניסיון שגוי אחד':`${G.wrong} ניסיונות שגויים`):'בניסיון הראשון'}${used()?(used()===1?' · רמז אחד':` · ${used()} רמזים`):''}`;
@@ -844,10 +920,24 @@ function win(res){
  $('winStars').innerHTML=[1,2,3].map(k=>STAR).join('');
  const last=G.lv===TOTAL;
  $('winT').textContent=last?'סיימת את כל השלבים':'המנעול נפתח';
- const nx=G.lv+1,nt=G.lv>0&&!last?tierOf(nx):null;
- $('nextL').textContent=G.lv===0?'אתגר חדש':last?'אתגר אקראי':'לשלב הבא';
- $('nextS').textContent=G.lv===0?'חידת מומחה חדשה':nt?`שלב ${nx} · ${nx%10===1?'דרגה חדשה: ':''}${nt.name}`:'';
+ // where "next" goes: the next level, or, when it waits behind a vault, an unsolved open level or the weakest one to improve
+ const nv=nextVault(),toGo=nv>0?TIERS[nv].need-starTotal():0,opened=TIERS.map((_,t)=>t).filter(t=>vaultOpen(t)&&!was[t]);
+ let nx=G.lv<=0||last?0:G.lv+1,replay=false;
+ if(nx&&!levelOpen(nx)){const f=firstOpen();if(f>0&&f<=TOTAL)nx=f;else{nx=weakest();replay=!!nx}}
+ const nt=nx?tierOf(nx):null,newTier=nx&&nx===TSTART[tierIdx(nx)]+1&&nx===G.lv+1;
+ $('nextBtn').dataset.lv=nx;
+ $('nextL').textContent=G.lv===0?'אתגר חדש':!nx?'אתגר אקראי':replay?'שפרו כוכבים':'לשלב הבא';
+ $('nextS').textContent=G.lv===0?'חידת מומחה חדשה':!nx?'':replay?`שלב ${nx} · עוד ${toGo} ★ ל״${TIERS[nv].name}״`:`שלב ${nx} · ${newTier?'דרגה חדשה: ':''}${nt.name}`;
+ const wv=$('winVault');let pct=null;
+ wv.className='wv';wv.hidden=G.lv<=0||(!opened.length&&nv<0);
+ if(opened.length)wv.classList.add('new'),wv.textContent=`נפתחה כספת חדשה: ${TIERS[Math.max(...opened)].name}`;
+ else if(nv>0){
+  const need=TIERS[nv].need;
+  wv.innerHTML=`<span>עוד ${toGo} ★ לכספת ״${TIERS[nv].name}״</span><div class="bar"><i style="width:${Math.min(100,tot0/need*100)}%"></i></div>`;
+  pct=Math.min(100,starTotal()/need*100);
+ }
  setTimeout(()=>{
+  if(pct!==null){const b=wv.querySelector('.bar i');if(b)b.style.width=pct+'%'}
   $('win').classList.remove('off');
   requestAnimationFrame(()=>$('winLock').classList.add('open'));
   [...$('winStars').children].forEach((el,k)=>{if(k<st)setTimeout(()=>el.classList.add('on'),550+k*180)});
@@ -911,7 +1001,7 @@ function tutEnd(skipped){
  $('coach').classList.add('off');document.body.classList.remove('tut');
  G=null;
  if(skipped&&from!=='auto')return show('home');
- const n=firstOpen();startLevel(n>TOTAL?0:n);
+ const n=firstOpen();startLevel(n>TOTAL?0:n||weakest());
 }
 $('cb').addEventListener('click',e=>{
  const b=e.target.closest('[data-tut]');if(!b||!T||T.wait)return;
@@ -935,7 +1025,7 @@ const RESET_WORD='איפוס';
 const resetOk=()=>$('resetIn').value.trim()===RESET_WORD;
 function doReset(){
  if(!resetOk())return;
- save={done:{},cur:1,seenHelp:1,prog:{},lvv:2,pid:save.pid,nick:save.nick,daily:save.daily,code:save.code,reg:save.reg,tut:save.tut,tutX:save.tutX,theme:save.theme,pendingReset:1};store();syncProgress(true);
+ save={done:{},cur:1,seenHelp:1,prog:{},lvv:3,vopen:[0],pid:save.pid,nick:save.nick,daily:save.daily,code:save.code,reg:save.reg,tut:save.tut,tutX:save.tutX,theme:save.theme,pendingReset:1};store();syncProgress(true);
  $('resetS').classList.add('off');$('resetIn').blur();renderHome();toast('ההתקדמות אופסה');
 }
 document.addEventListener('input',e=>{if(e.target.id==='resetIn')$('resetGo').disabled=!resetOk()});
@@ -951,7 +1041,7 @@ document.addEventListener('click',e=>{
  if(a==='godaily'){$('readyS').classList.add('off');return openDaily(true)}
  if(a==='closenick'||a==='closebug'||a==='closeboard'||a==='closeready'||a==='closereset'||a==='closeprof'||a==='closerest'){const sh=b.closest('.sheet');if(b.classList.contains('sheet')&&e.target!==b)return;sh.classList.add('off');return}
  if(a==='home'){$('winLock').classList.remove('open');if(G&&!G.solved){G.el=Date.now()-G.t0;persist()}return show('home')}
- if(a==='cont'){const n=firstOpen();return goLevel(n>TOTAL?0:n)}
+ if(a==='cont')return goLevel(+$('contBtn').dataset.lv||0);
  if(a==='play')return goLevel(+b.dataset.lv);
  if(a==='tutorial'){$('helpS').classList.add('off');return startTut(view==='game'?'help':'card')}
  if(a==='tutx'){save.tutX=1;store();return syncTutCard()}
@@ -967,7 +1057,7 @@ document.addEventListener('click',e=>{
  if(a==='copycode'){navigator.clipboard?.writeText(save.code).then(()=>toast('הקוד הועתק'),()=>toast('סמנו את הקוד והעתיקו'));return}
  if(a==='restore'){$('restIn').value='';$('restS').classList.remove('off');setTimeout(()=>$('restIn').focus(),350);return}
  if(a==='dorestore')return doRestore();
- if(a==='next'){$('win').classList.add('off');$('winLock').classList.remove('open');const n=G.lv===0||G.lv===TOTAL?0:G.lv+1;return setTimeout(()=>startLevel(n),200)}
+ if(a==='next'){$('win').classList.add('off');$('winLock').classList.remove('open');const n=+$('nextBtn').dataset.lv||0;return setTimeout(()=>startLevel(n),200)}
  if(!G)return;
  if(a==='key')return press(+b.dataset.d);
  if(a==='del')return del();
