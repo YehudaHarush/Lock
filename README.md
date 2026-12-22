@@ -22,7 +22,8 @@ The look is a brass combination lock on bottle-green enamel: you dial the code i
 - **Digit marking**: tap a digit once to mark it as "not in the code", twice for "in the code"
 - **Profile** (top of the home screen): a nickname that is yours alone, daily stats (solved, wins, streaks, times), and a recovery code to move your progress to another device. Stars are saved on the server too.
 - **Installable PWA**: full screen, home-screen icon, works offline (the daily puzzle needs a connection)
-- Light and dark themes
+- **Themes bought with stars**: Neon (10), Bank Vault (20), Antique (30) and Royal (40) change the lock, background and colors, each in light and dark. Buying lowers only the balance left to spend; vaults keep counting every star earned. Purchases are saved on the device. After restoring on a new device the stars are all there to spend again.
+- Light and dark modes
 
 ## How the puzzles are generated
 
@@ -82,6 +83,6 @@ DB_DSN="host=localhost dbname=<db> user=postgres password=<pw>" python3 tests/ru
 
 ## Workflow
 
-Changes go to the `dev` branch first and can be tried at the [dev preview](https://raw.githack.com/yehudaharush/Lock/dev/index.html), which shows a "גרסת בדיקה" label. They reach the live site only through a pull request to `main`. The version number is shown at the bottom of the home screen.
+Changes go to the `dev` branch first and can be tried at the [dev preview](https://raw.githack.com/yehudaharush/Lock/dev/index.html), which shows a "גרסת בדיקה" label. Add `?stars=60` to a test copy's address to get stars to spend in the theme shop (ignored on the live site). They reach the live site only through a pull request to `main`. The version number is shown at the bottom of the home screen.
 
 Built with plain HTML, CSS and JavaScript: no frameworks, no build step.
