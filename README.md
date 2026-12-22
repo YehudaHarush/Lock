@@ -14,7 +14,7 @@ The look is a brass combination lock on bottle-green enamel: you dial the code i
 
 - **40 levels** in four tiers: Easy and Medium (3-digit codes), then Hard and Expert (4-digit codes). Within each tier, levels get harder as you go. Level 1 is a gentle opener, and the classic riddle (042) is level 5.
 - **Vaults**: the home screen is a map of the tiers. Each tier is a vault that opens once you have enough stars (Medium 15, Hard 35, Expert 60), with a bar showing how many more you need. A new tier is one row in `TIERS` (with its `need`) and one row in `ORDER`.
-- **Random challenge**: a new Expert puzzle every time
+- **Random challenge**: a new puzzle every time, from the hardest tier you have opened
 - **Daily puzzle**: everyone gets the same puzzle each day, with a shared leaderboard
 - **One hint per level**: it rules out a digit that isn't in the code, for good (it can't be undone, even by resetting the level)
 - **Stars** from 1 to 3, based on the hint and wrong attempts. Replay any level to improve your score.
@@ -29,7 +29,7 @@ The look is a brass combination lock on bottle-green enamel: you dial the code i
   | Level | 10 per new star |
   | Daily puzzle | 100, plus 10 for each day in a row, up to 150 |
   | Daily places 1, 2, 3 | 50, 30, 20 more, paid after midnight if at least 5 players solved it that day |
-  | Random challenge | 5 per star for the first 5 a day, then 5 each |
+  | Random challenge | 10 per star for the first 3 a day, then 10 each |
 
   A streak survives one missed day a week. A run finished after midnight still pays for solving, but doesn't compete for a place.
 - **Themes bought with coins**: Neon (300), Bank Vault (700), Antique (1,200) and Royal (2,000) change the lock, background and colors, each in light and dark. Coins and themes are kept on the server and come back with the recovery code.

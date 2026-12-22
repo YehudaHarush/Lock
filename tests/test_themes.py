@@ -39,6 +39,7 @@ def run(browser):
 
     # the prices on screen are the server's prices
     with db() as c:
+        c.execute("delete from players where player_id::text like 'cccccccc-1111-%'")  # left over from an earlier run
         server = dict(c.execute('select id, price from skins').fetchall())
 
     # an existing player with 90 level stars: 900 coins the moment the update arrives

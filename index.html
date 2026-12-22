@@ -126,7 +126,9 @@ body.ingame .sbar{background:var(--bg)}
 .tot{display:flex;align-items:center;gap:6px;font:500 17px var(--num);color:var(--brass);white-space:nowrap}
 .tot svg{width:16px;height:16px;fill:var(--brass)}
 .hr{display:flex;flex-direction:column;align-items:flex-end;gap:0;flex:none}
-.cnb{height:30px;padding:0}
+.cnb{height:32px;padding:0 12px 0 10px;margin-top:6px;border-radius:16px;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--brass) 60%,transparent);position:relative;transition:background .15s}
+.cnb::after{content:"";position:absolute;inset:-6px 0}
+.cnb:active{background:color-mix(in srgb,var(--brass) 15%,transparent)}
 .cn{width:17px;height:17px;flex:none;fill:currentColor!important}
 .pfb{display:flex;align-items:center;gap:8px;height:40px;padding:0 6px 0 14px;border-radius:20px;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--brass) 60%,transparent);color:var(--ivory);font-weight:500;font-size:15px;max-width:14em;transition:background .15s}
 .pfb:active{background:color-mix(in srgb,var(--brass) 15%,transparent)}
@@ -146,7 +148,7 @@ body.ingame .sbar{background:var(--bg)}
 <section id="home" class="scr">
   <div class="hero">
     <div class="hin">
-      <div class="htop"><div class="hl"><button class="pfb" id="pfBtn" data-act="profile"><span class="pfa" id="pfAv" aria-hidden="true"></span><span id="pfName">פרופיל</span></button><button class="thb" id="themeBtn" data-act="theme"></button></div><div class="hr"><div class="tot" aria-label="כוכבים"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg><span id="totStars" dir="ltr">0 / 120</span></div><button class="tot cnb" data-act="shop" aria-label="מטבעות, לחנות ערכות הנושא"><span id="totCoins" dir="ltr">0</span></button></div></div>
+      <div class="htop"><div class="hl"><button class="pfb" id="pfBtn" data-act="profile"><span class="pfa" id="pfAv" aria-hidden="true"></span><span id="pfName">פרופיל</span></button><button class="thb" id="themeBtn" data-act="theme"></button></div><div class="hr"><div class="tot" aria-label="כוכבים"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg><span id="totStars" dir="ltr">0 / 120</span></div><button class="tot cnb" id="coinBtn" hidden data-act="shop" aria-label="מטבעות, לחנות ערכות הנושא"><span id="totCoins" dir="ltr">0</span></button></div></div>
       <h1>פתח את המנעול</h1>
       <p>חידות היגיון של קוד ורמזים. 40 שלבים, מקל ועד מומחה.</p>
       <div class="dial" id="heroLock" aria-hidden="true"></div>
@@ -254,7 +256,8 @@ body.ingame .sbar{background:var(--bg)}
     <button class="dlb" data-act="board">טבלת הדירוג של היום</button>
   </div>
 <style>
-.skc{max-width:560px;width:100%;margin:12px auto 0;padding:0 max(20px,env(safe-area-inset-right,0px)) 0 max(20px,env(safe-area-inset-left,0px))}
+.skc[hidden],.cnb[hidden]{display:none}
+.skc{max-width:560px;width:100%;margin:4px auto 0;padding:0 max(20px,env(safe-area-inset-right,0px)) 0 max(20px,env(safe-area-inset-left,0px))}
 .skb{width:100%;min-height:60px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;text-align:start;border-radius:10px;background:var(--plate);box-shadow:inset 0 0 0 1px var(--line);padding:9px 14px;transition:transform .15s}
 .skb:active{transform:scale(.985)}
 .skb b{display:block;font:var(--hw) 17px/1.25 var(--head)}
@@ -296,12 +299,12 @@ body.ingame .sbar{background:var(--bg)}
 .sk.wide .skt{justify-content:center}
 .sk.wide .act{margin-top:0}
 </style>
-  <div class="skc"><button class="skb" id="skinCard" data-act="shop">
+  <div class="lv" id="levels"></div>
+  <div class="skc" id="skinBox" hidden><button class="skb" id="skinCard" data-act="shop">
     <span class="sws" aria-hidden="true" id="skinSw"></span>
     <span><b>ערכות נושא</b><small id="skinSub"></small></span>
     <span class="stb" id="skinBal" aria-label="כוכבים לקניות"></span>
   </button></div>
-  <div class="lv" id="levels"></div>
   <div class="lv" style="padding-top:0">
     <div class="extra">
       <button class="ghost two" data-act="random"><span>אתגר אקראי</span><small id="rndPay"></small></button>
@@ -428,7 +431,7 @@ body.ingame .sbar{background:var(--bg)}
 .wcg b{font:600 25px/1.1 var(--num);color:var(--brass)}
 .wcg .cn{width:24px;height:24px;color:var(--brass);animation:flip .7s 1.2s 2 both}
 @keyframes flip{50%{transform:scaleX(.1)}}
-.wcn{display:block;width:100%;min-height:36px;margin-top:4px;padding:0;font-size:14px;color:color-mix(in srgb,var(--ivory) 85%,transparent)}
+.wcn{display:block;width:100%;min-height:32px;margin-top:0;padding:0;font-size:14px;color:color-mix(in srgb,var(--ivory) 85%,transparent)}
 .wcn u{color:var(--brass);font-weight:700;text-underline-offset:4px}
 .wcn .bar{height:6px;border-radius:3px;background:rgba(0,0,0,.28);overflow:hidden;margin-top:6px}
 .wcn .bar i{display:block;height:100%;background:var(--brass);border-radius:3px;transition:width .9s cubic-bezier(.2,.8,.2,1) .5s}
@@ -471,6 +474,7 @@ button[hidden]{display:none!important}
 .help .ic .dots{margin:0}
 .envtag{position:fixed;left:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 4px);z-index:30;background:var(--rust);color:#fff;font-size:12px;font-weight:600;padding:3px 9px;border-radius:6px;pointer-events:none;opacity:.92}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translate(-50%,-10px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;font-weight:500;font-size:15px;opacity:0;transition:opacity .2s,transform .25s;pointer-events:none;z-index:20;white-space:nowrap}
+.toast.low{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 90px)}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 </style>
 <div class="sheet off" id="win">
@@ -542,6 +546,8 @@ button[hidden]{display:none!important}
 .ready p{color:var(--ink);margin:0 0 14px;line-height:1.5}
 .rl{list-style:none;padding:0;margin:0 0 20px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .rl li{background:var(--plate);box-shadow:inset 0 0 0 1px var(--line);border-radius:6px;padding:6px 12px;font-size:14px;color:var(--mute)}
+.ready .rwarn{color:var(--rust);font-weight:600}
+.rwarn[hidden]{display:none}
 .rl li.pay{background:var(--enamel);color:var(--brass);box-shadow:none;font-weight:600}
 .pri.danger{background:var(--rust);color:#fff}
 .pri:disabled{opacity:.35;cursor:not-allowed}
@@ -561,6 +567,7 @@ button[hidden]{display:none!important}
     <div class="rclock"><svg viewBox="0 0 48 48"><circle cx="24" cy="26" r="17"/><path d="M24 17v9l6 4M19 5h10M24 5v4"/></svg></div>
     <h2>מוכנים?</h2>
     <p>ברגע שתלחצו "התחל", השעון יתחיל לרוץ ולא ייעצר, גם אם תצאו מהחידה.</p>
+    <p class="rwarn" id="rWarn" hidden>זו חידה קשה של 4 ספרות. כדאי לסיים קודם לפחות 5 שלבים.</p>
     <ul class="rl"><li>ניסיון אחד ביום</li><li id="rWrong">ניחוש שגוי: ‎+20 שניות</li><li id="rHint">רמז אחד: ‎+30 שניות</li><li class="pay" id="rPay"></li></ul>
     <button class="pri" data-act="godaily">התחל</button>
     <button class="sec" data-act="closeready">לא עכשיו</button>
@@ -657,8 +664,8 @@ button[hidden]{display:none!important}
       <li><span>החידה היומית</span><span>100 עד 150</span></li>
       <li><span>מקום 1, 2 או 3 ביומית</span><span>עוד 50, 30 או 20</span></li>
       <li><span>כל כוכב חדש בשלבים</span><span>10</span></li>
-      <li><span>אתגר אקראי</span><span>עד 15</span></li></ul>
-      <small>פרסי הדירוג מחולקים אחרי חצות, כשפתרו לפחות 5 שחקנים. מהאתגר האקראי השישי ביום מקבלים 5.</small></div>
+      <li><span>אתגר אקראי</span><span>עד 30</span></li></ul>
+      <small>פרסי הדירוג מחולקים אחרי חצות, כשפתרו לפחות 5 שחקנים. מהאתגר האקראי הרביעי ביום מקבלים 10.</small></div>
     <button class="pri" data-act="closeshop">סגירה</button>
   </div>
 </div>
@@ -785,8 +792,8 @@ const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 
 const OPENI='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path class="shk2" d="M8 11V6.5a4 4 0 0 1 7.7-1.6"/></svg>';
 const LOCKI='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 // major.minor.patch: bump with CACHE in sw.js on every release (a test checks they match).
-// 1.0.0 launch · 1.1.0 colored clues, iPhone top bar, daily spinner · 1.2.0 levels by difficulty, version number · 1.3.0 one permanent hint that rules out a digit · 1.4.0 players: profile, stats, recovery code · 1.4.1 profile button in the top bar · 1.5.0 tutorial · 2.0.0 redesign: brass lock on green enamel · 2.1.0 moon/sun toggle, quieter home, bug reports · 2.1.1 profile buttons fill the row in the installed app · 2.1.2 pasted recovery codes keep their last character · 2.1.3 sheets scroll on small screens, back returns home, Escape closes sheets, taken names caught early · 2.1.4 short help that explains the stars · 2.2.0 share a picture of the daily result, with a streak of days · 2.2.1 share button only after solving today · 2.3.0 a clear next-level button on the win screen · 2.4.0 a map of vaults that open with stars · 2.4.1 a gentler first level; the classic riddle moves to level 5 · 2.5.0 themes · 2.6.0 coins: earned by playing, spent on themes
-const VERSION='2.6.0';
+// 1.0.0 launch · 1.1.0 colored clues, iPhone top bar, daily spinner · 1.2.0 levels by difficulty, version number · 1.3.0 one permanent hint that rules out a digit · 1.4.0 players: profile, stats, recovery code · 1.4.1 profile button in the top bar · 1.5.0 tutorial · 2.0.0 redesign: brass lock on green enamel · 2.1.0 moon/sun toggle, quieter home, bug reports · 2.1.1 profile buttons fill the row in the installed app · 2.1.2 pasted recovery codes keep their last character · 2.1.3 sheets scroll on small screens, back returns home, Escape closes sheets, taken names caught early · 2.1.4 short help that explains the stars · 2.2.0 share a picture of the daily result, with a streak of days · 2.2.1 share button only after solving today · 2.3.0 a clear next-level button on the win screen · 2.4.0 a map of vaults that open with stars · 2.4.1 a gentler first level; the classic riddle moves to level 5 · 2.5.0 themes · 2.6.0 coins: earned by playing, spent on themes · 2.6.1 calmer home and win screens, random challenges at the player's level
+const VERSION='2.6.1';
 const KEY='lockpuzzle.v1';
 let save={done:{},cur:1,prog:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s.done==='object')save=Object.assign(save,s,{prog:s.prog||{}})}catch(e){}
@@ -820,6 +827,8 @@ const tierIds=ti=>Array.from({length:ORDER[ti].length},(_,i)=>TSTART[ti]+i+1);
 // a vault stays open once opened; one with a solved level in it is open too (a restore on a new phone keeps it)
 const vaultOpen=ti=>ti===0||starTotal()>=TIERS[ti].need||(save.vopen||[]).includes(ti)||tierIds(ti).some(i=>save.done[i]);
 const levelOpen=lv=>lv>=1&&lv<=TOTAL&&vaultOpen(tierIdx(lv))&&(lv===TSTART[tierIdx(lv)]+1||!!save.done[lv-1]||!!save.done[lv]);
+// random challenges come from the hardest tier the player has opened
+const topTier=()=>{let t=TIERS.length-1;while(t&&!vaultOpen(t))t--;return t};
 const nextVault=()=>{for(let t=1;t<TIERS.length;t++)if(!vaultOpen(t))return t;return -1};
 // levels still to improve, weakest first: where to send a player who needs stars for the next vault
 const weakest=()=>{let b=0;for(let i=1;i<=TOTAL;i++)if(save.done[i]&&save.done[i]<3&&(!b||save.done[i]<save.done[b]))b=i;return b};
@@ -884,9 +893,9 @@ function balance(){
  for(const k in save.done)n+=10*Math.max(0,save.done[k]-(paid[k]||0));
  return Math.max(0,n+(save.rq||[]).reduce((a,x)=>a+x.c,0)+testCoins()-sumOf(save.tw));
 }
-// a random challenge pays 5 per star for the first 5 of the day, then 5 each
-const randomLeft=()=>{const w=save.w||{},t=ilToday();return Math.max(0,5-(w.day===t?w.random:0)-(save.rq||[]).filter(x=>x.d===t).length)};
-const queueRandom=(seed,st)=>{(save.rq=save.rq||[]).push({s:seed,st,d:ilToday(),c:randomLeft()?5*st:5});store()};
+// a random challenge pays 10 per star for the first 3 of the day, then 10 each
+const randomLeft=()=>{const w=save.w||{},t=ilToday();return Math.max(0,3-(w.day===t?w.random:0)-(save.rq||[]).filter(x=>x.d===t).length)};
+const queueRandom=(seed,st)=>{(save.rq=save.rq||[]).push({s:seed,st,d:ilToday(),c:randomLeft()?10*st:10});store()};
 const nextDaily=()=>{const w=save.w;return w&&w.day===ilToday()?w.next:100};
 function setWallet(w){
  save.w={coins:w.coins,paid:w.paid,own:w.own,day:w.day,random:w.random,streak:w.streak,next:w.next,daily:w.daily};
@@ -901,12 +910,12 @@ async function syncWallet(){
  save.reg=1;save.rq=(save.rq||[]).filter(x=>!sent.some(y=>y.s===x.s));setWallet(w);
 }
 const nextSkin=()=>SKINS.find(k=>!owns(k.id));
-// after a win: coins that were added, then the way to the next theme
+// after a win: coins that were added, then the way to the next theme (with a bar only when the vault goal isn't showing one)
 function showWinCoins(gain,note){
- const el=$('winCoins'),bal=balance(),k=nextSkin();
+ const el=$('winCoins'),bal=balance(),k=nextSkin(),bar=$('winVault').hidden||!$('winVault').querySelector('.bar');
  el.hidden=!(gain>0);if(el.hidden)return;
  const pct=n=>k?Math.min(100,Math.max(0,n)/k.price*100):100;
- el.innerHTML=`<div class="wcg">${COIN}<span><b dir="ltr">+${gain}</b> מטבעות${note?` · ${note}`:''}</span></div>`+(k?`<button class="wcn" data-act="shop">${bal>=k.price?`<u>אפשר לקנות את ״${k.name}״</u>`:`<span>עוד ${k.price-bal} לערכה ״${k.name}״</span>`}<div class="bar"><i style="width:${pct(bal-gain)}%"></i></div></button>`:'');
+ el.innerHTML=`<div class="wcg">${COIN}<span><b dir="ltr">+${gain}</b> מטבעות${note?` · ${note}`:''}</span></div>`+(k?`<button class="wcn" data-act="shop">${bal>=k.price?`<u>אפשר לקנות את ״${k.name}״</u>`:`<span>עוד ${k.price-bal} לערכה ״${k.name}״</span>`}${bar?`<div class="bar"><i style="width:${pct(bal-gain)}%"></i></div>`:''}</button>`:'');
  setTimeout(()=>{const b=el.querySelector('.bar i');if(b)b.style.width=pct(bal)+'%'},900);
 }
 // yesterday's leaderboard prize waits here until the player is on the home screen
@@ -922,11 +931,12 @@ function showPrize(){
 function renderSkinCard(){
  const bal=balance(),left=SKINS.filter(k=>!owns(k.id)),can=left.filter(k=>k.price<=bal);
  $('skinSw').innerHTML=SKINS.slice(1).map(k=>`<i data-skin="${k.id}"></i>`).join('');
+ $('skinBox').hidden=$('coinBtn').hidden=!bal&&left.length===SKINS.length-1&&!Object.keys(save.done).length; // a new player meets the shop with the first coins
  $('skinBal').innerHTML=coinHTML(bal);
  $('skinSub').textContent=!left.length?'כל הערכות שלך':can.length?`אפשר לקנות את ״${can[can.length-1].name}״`:`עוד ${left[0].price-bal} מטבעות לערכה ״${left[0].name}״`;
  $('totCoins').parentNode.querySelector('.cn')||$('totCoins').insertAdjacentHTML('beforebegin',COIN);
  $('totCoins').textContent=bal.toLocaleString('en-US');
- $('rndPay').textContent=randomLeft()?'עד 15 מטבעות':'5 מטבעות';
+ $('rndPay').textContent=`${TIERS[topTier()].name} · ${randomLeft()?'עד 30':'10'} מטבעות`;
 }
 let skArm='',skT,skBusy=false;
 function renderShop(){
@@ -1048,10 +1058,11 @@ addEventListener('popstate',()=>{
 function startLevel(lv,restore,daily){
  const rnd=lv===0,dly=lv===-1,tut=lv===-2;
  const seed=rnd?(restore&&restore.seed)||((Date.now()%1e9)|0):0;
- const t=dly?TIERS[2]:rnd||tut?TIERS[tut?0:3]:tierOf(lv);
+ const rt=rnd?(restore&&restore.tier!=null?restore.tier:topTier()):0;
+ const t=dly?TIERS[2]:tut?TIERS[0]:rnd?TIERS[rt]:tierOf(lv);
  const d=dly?{s:[null,null,null,null],clues:daily.clues.map(k=>({g:k.g.split('').map(Number),b:k.b,c:k.c}))}:tut?{s:TUT.s,clues:TUT.clues}:rnd?build(t,seed):levelData(lv);
  const n=d.s.length;
- G={lv,seed,t,n,s:d.s,clues:d.clues,entry:Array(n).fill(null),active:0,marks:{},hints:[],burned:[],maxHints:dly?(daily.max_hints??3):1,wrong:0,el:0,t0:Date.now(),solved:false,daily:dly?daily.day:null,busy:false,tut};
+ G={lv,seed,tier:rt,t,n,s:d.s,clues:d.clues,entry:Array(n).fill(null),active:0,marks:{},hints:[],burned:[],maxHints:dly?(daily.max_hints??3):1,wrong:0,el:0,t0:Date.now(),solved:false,daily:dly?daily.day:null,busy:false,tut};
  if(dly){
   const pr=save.prog&&save.prog['d'+daily.day];if(pr){G.entry=pr.entry.slice();G.marks=pr.marks||{}}
   G.wrong=daily.wrong;G.t0=Date.now()-daily.elapsed_ms;applyHints(daily.hints);(daily.elims||[]).forEach(d=>burn(d,true));G.active=Math.max(0,nextFree(0));
@@ -1126,7 +1137,8 @@ function clearAll(){if(G.solved||G.busy||G.lock)return;G.entry=G.entry.map((v,i)
 
 function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 let tt;
-function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1500)}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.toggle('low',!$('shopS').classList.contains('off')); // keeps the shop's title and balance in view
+ t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1500)}
 
 function check(){
  if(!G||G.solved||G.busy||G.lock||G.entry.some(v=>v===null))return;
@@ -1184,7 +1196,6 @@ function win(res){
  const was=TIERS.map((_,t)=>vaultOpen(t)),tot0=starTotal();
  if(G.lv>0){save.done[G.lv]=Math.max(save.done[G.lv]||0,st);if(save.prog)delete save.prog[G.lv];store();syncProgress()}
  else if(G.lv===0){queueRandom(G.seed,st);syncProgress()}
- showWinCoins(balance()-bal0);
  const s=Math.round(G.el/1000);
  $('winStat').textContent=`זמן ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} · ${G.wrong?(G.wrong===1?'ניסיון שגוי אחד':`${G.wrong} ניסיונות שגויים`):'בניסיון הראשון'}${used()?(used()===1?' · רמז אחד':` · ${used()} רמזים`):''}`;
  $('winLock').innerHTML=lockSVG(G.n,G.s);
@@ -1198,7 +1209,7 @@ function win(res){
  const nt=nx?tierOf(nx):null,newTier=nx&&nx===TSTART[tierIdx(nx)]+1&&nx===G.lv+1;
  $('nextBtn').dataset.lv=nx;
  $('nextL').textContent=G.lv===0?'אתגר חדש':!nx?'אתגר אקראי':replay?'שפרו כוכבים':'לשלב הבא';
- $('nextS').textContent=G.lv===0?'חידת מומחה חדשה':!nx?'':replay?`שלב ${nx} · עוד ${toGo} ★ ל״${TIERS[nv].name}״`:`שלב ${nx} · ${newTier?'דרגה חדשה: ':''}${nt.name}`;
+ $('nextS').textContent=G.lv===0?`${TIERS[topTier()].name} · ${randomLeft()?'עד 30':'10'} מטבעות`:!nx?'':replay?`שלב ${nx} · עוד ${toGo} ★ ל״${TIERS[nv].name}״`:`שלב ${nx} · ${newTier?'דרגה חדשה: ':''}${nt.name}`;
  const wv=$('winVault');let pct=null;
  wv.className='wv';wv.hidden=G.lv<=0||(!opened.length&&nv<0);
  if(opened.length)wv.classList.add('new'),wv.textContent=`נפתחה כספת חדשה: ${TIERS[Math.max(...opened)].name}`;
@@ -1207,6 +1218,7 @@ function win(res){
   wv.innerHTML=`<span>עוד ${toGo} ★ לכספת ״${TIERS[nv].name}״</span><div class="bar"><i style="width:${Math.min(100,tot0/need*100)}%"></i></div>`;
   pct=Math.min(100,starTotal()/need*100);
  }
+ showWinCoins(balance()-bal0);
  setTimeout(()=>{
   if(pct!==null){const b=wv.querySelector('.bar i');if(b)b.style.width=pct+'%'}
   $('win').classList.remove('off');
@@ -1306,7 +1318,7 @@ document.addEventListener('click',e=>{
  if(a==='closehelp'){if(b.id==='helpS'&&e.target!==b)return;$('helpS').classList.add('off');return}
  if(a==='help')return openHelp();
  if(a==='daily')return openDaily();
- if(a==='board'){$('win').classList.add('off');return openBoard()}
+ if(a==='board'){if(view==='game'&&G&&G.solved)show('home');$('win').classList.add('off');return openBoard()} // from the daily win: closing the board lands on the home screen
  if(a==='savenick')return saveNick();
  if(a==='editnick'){$('boardS').classList.add('off');$('profS').classList.add('off');return askNick('edit')}
  if(a==='godaily'){$('readyS').classList.add('off');return openDaily(true)}
@@ -1354,7 +1366,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Enter'&&document.activeElement&&document.activeElement.id==='resetIn'){doReset();return}
  if(e.key==='Enter'&&document.activeElement&&document.activeElement.id==='restIn'){doRestore();return}
  if(e.key==='Enter'&&!$('win').classList.contains('off')&&!(document.activeElement&&document.activeElement.closest('#win'))){$('nextBtn').click();e.preventDefault();return}
- if(e.key==='Escape'){const op=[...document.querySelectorAll('.sheet:not(.off)')];if(op.length){op[op.length-1].classList.add('off');if(document.activeElement)document.activeElement.blur();e.preventDefault()}return}
+ if(e.key==='Escape'){const op=[...document.querySelectorAll('.sheet:not(.off)')];if(op.length){op[op.length-1].classList.add('off');if(op.length===1&&view==='game'&&G&&G.solved&&!T)show('home');if(document.activeElement)document.activeElement.blur();e.preventDefault()}return}
  if(document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))return; // typing in a box is not playing
  if(view!=='game'||!G)return;
  if(T&&!/key/.test(TSTEPS[T.i].allow||''))return;
@@ -1474,6 +1486,7 @@ async function doRestore(){
 }
 let dailyBusy=false;
 function loadRules(){
+ $('rWarn').hidden=Object.keys(save.done).length>=5;
  $('rPay').textContent=`פרס: ${nextDaily()} מטבעות`;
  rpc('daily_rules',{}).then(r=>{
   if(!r)return;
@@ -1665,7 +1678,7 @@ function start(data){
  if(data&&data.view==='game'&&data.g&&typeof data.g.lv==='number'&&data.g.lv>=0){startLevel(data.g.lv,data.g)}
  else show('home');
 }
-window.claude?.hot?.snapshot?.(()=>({view,g:G&&!G.solved?{lv:G.lv,seed:G.seed,entry:G.entry,active:G.active,marks:G.marks,hints:G.hints,burned:G.burned,wrong:G.wrong,el:Date.now()-G.t0}:null}));
+window.claude?.hot?.snapshot?.(()=>({view,g:G&&!G.solved?{lv:G.lv,seed:G.seed,tier:G.tier,entry:G.entry,active:G.active,marks:G.marks,hints:G.hints,burned:G.burned,wrong:G.wrong,el:Date.now()-G.t0}:null}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>

@@ -5,7 +5,7 @@
 --      level   ref = level number   10 per star, best result so far
 --      daily   ref = day            100, plus 10 for each earlier day in the streak (up to 50)
 --      rank    ref = day            50 / 30 / 20 for places 1-3, once the day is over, if 5 or more solved it
---      random  ref = puzzle seed    5 per star for the first 5 a day, then 5 each
+--      random  ref = puzzle seed    10 per star for the first 3 a day, then 10 each
 --      buy     ref = theme id       minus the price
 --  * Players who already have stars get their level coins now.
 --  * A streak survives one missed day a week, here and in the profile and share picture.
@@ -107,7 +107,7 @@ begin
     for x in select value from jsonb_array_elements(p_random) limit 50 loop
       continue when coalesce(x->>'s', '') !~ '^[0-9]{1,10}$' or coalesce(x->>'st', '') !~ '^[1-3]$' or n >= 200;
       insert into coin_log (player_id, kind, ref, amount)
-      values (p_player, 'random', x->>'s', case when n < 5 then 5 * (x->>'st')::int else 5 end)
+      values (p_player, 'random', x->>'s', case when n < 3 then 10 * (x->>'st')::int else 10 end)
       on conflict (player_id, kind, ref) do nothing;
       if found then n := n + 1; end if;
     end loop;

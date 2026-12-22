@@ -76,12 +76,12 @@ def run(browser):
         # random challenges
         p = ids[11]
         w = wallet(c, p, json.dumps([{'s': i, 'st': 3} for i in range(1, 8)]))
-        ok('5 random challenges at 15, then 5 each', w['coins'] == 5 * 15 + 2 * 5 and w['random'] == 7, w)
-        ok('the same challenge is not paid twice', wallet(c, p, '[{"s":3,"st":3}]')['coins'] == 85)
-        ok('bad input pays nothing', wallet(c, p, '[{"s":"x","st":3},{"s":99,"st":9},{}]')['coins'] == 85)
+        ok('3 random challenges at 30, then 10 each', w['coins'] == 3 * 30 + 4 * 10 and w['random'] == 7, w)
+        ok('the same challenge is not paid twice', wallet(c, p, '[{"s":3,"st":3}]')['coins'] == 130)
+        ok('bad input pays nothing', wallet(c, p, '[{"s":"x","st":3},{"s":99,"st":9},{}]')['coins'] == 130)
 
         # buying
-        c.execute("insert into coin_log(player_id,kind,ref,amount) values (%s,'level','1',250)", (p,))
+        c.execute("insert into coin_log(player_id,kind,ref,amount) values (%s,'level','1',205)", (p,))
         c.execute('set role anon')
         a = c.execute("select skin_buy(%s,'neon')", (p,)).fetchone()[0]
         b = c.execute("select skin_buy(%s,'neon')", (p,)).fetchone()[0]
@@ -97,6 +97,11 @@ def run(browser):
                 ok(f'public key blocked: {q[:28]}', 'permission denied' in str(e))
         c.execute('reset role')
 
+    # a new visitor sees no shop until there are coins to talk about
+    ctx, pg, errs = page(browser, {'seenHelp': 0, 'tut': 0})
+    ok('first visit: no coins or shop on the home screen', not pg.is_visible('#coinBtn') and not pg.is_visible('#skinCard'))
+    errs_all += errs; ctx.close()
+
     # in the game: a level pays for its stars, and improving it pays the difference
     ctx, pg, errs = page(browser, {'done': {'1': 1}})
     ok('coins show under the stars', pg.text_content('#totCoins') == '10', pg.text_content('#totCoins'))
@@ -105,6 +110,7 @@ def run(browser):
         key(pg, d)
     pg.wait_for_timeout(1500)
     ok('better result: only the new stars pay', '+20 מטבעות' in pg.text_content('#winCoins'), pg.text_content('#winCoins'))
+    ok('only one progress bar on the win sheet', pg.evaluate("document.querySelectorAll('#win .wv:not([hidden]) .bar,#win .wc:not([hidden]) .bar').length") == 1)
     ok('win sheet shows the way to the next theme', 'עוד 270 לערכה ״ניאון״' in pg.text_content('#winCoins'), pg.text_content('#winCoins'))
     pg.wait_for_timeout(1500)
     ok('the server agrees', saved(pg)['w']['coins'] == 30, saved(pg)['w'])
@@ -118,6 +124,7 @@ def run(browser):
     # random challenge solved offline is paid when the connection returns
     API.offline = True
     pg.click('[data-act=random]'); pg.wait_for_timeout(600)
+    ok('random challenge matches the open tier', pg.text_content('#gTierN') == 'קל' and pg.evaluate("document.querySelectorAll('#slots .s').length") == 3)
     code = pg.evaluate("""()=>{const cl=[...document.querySelectorAll('#clues .clue')].map(c=>({g:[...c.querySelectorAll('.t')].map(t=>+t.textContent),b:c.querySelectorAll('.dots .b').length,t:c.querySelector('.ct').textContent}));
       const lines=cl.map(c=>c.t);
       const num=t=>{const N={'אחד':1,'שניים':2,'שני':2,'שלושה':3,'ארבעה':4,'מספר אחד':1};let b=0,c=0;
@@ -125,17 +132,17 @@ def run(browser):
         const m=t.match(/^(אחד|שניים|שלושה|ארבעה) נכו.+?ובמקום, ו(אחד|שניים|שלושה|ארבעה)/);if(m)return[N[m[1]],N[m[2]]];
         const k=t.startsWith('מספר אחד')?1:N[t.split(' ')[0]];return t.includes('אך לא')?[0,k]:[k,0]};
       const C=cl.map((c,i)=>({g:c.g,f:num(lines[i])}));
-      for(let n=0;n<10000;n++){const p=String(n).padStart(4,'0').split('').map(Number);if(new Set(p).size<4)continue;
+      const L=C[0].g.length;for(let n=0;n<10**L;n++){const p=String(n).padStart(L,'0').split('').map(Number);if(new Set(p).size<L)continue;
         if(C.every(k=>{let b=0,c=0;k.g.forEach((d,i)=>{if(p[i]===d)b++;else if(p.includes(d))c++});return b===k.f[0]&&c===k.f[1]}))return p.join('')}}""")
     for d in code:
         key(pg, d)
     pg.wait_for_timeout(2600)
-    ok('random challenge pays 15, offline too', '+15 מטבעות' in pg.text_content('#winCoins') and saved(pg)['w']['coins'] == 30 and len(saved(pg)['rq']) == 1, pg.text_content('#winCoins'))
+    ok('random challenge pays 30, offline too', '+30 מטבעות' in pg.text_content('#winCoins') and saved(pg)['w']['coins'] == 30 and len(saved(pg)['rq']) == 1, pg.text_content('#winCoins'))
     API.offline = False
     pg.click('#win [data-act=home]'); pg.wait_for_timeout(300)
-    ok('balance already counts it', pg.text_content('#totCoins') == '45', pg.text_content('#totCoins'))
+    ok('balance already counts it', pg.text_content('#totCoins') == '60', pg.text_content('#totCoins'))
     pg.reload(); pg.wait_for_timeout(1500)
-    ok('paid on the server once back online', saved(pg)['w']['coins'] == 45 and saved(pg)['rq'] == [] and pg.text_content('#totCoins') == '45', saved(pg)['w'])
+    ok('paid on the server once back online', saved(pg)['w']['coins'] == 60 and saved(pg)['rq'] == [] and pg.text_content('#totCoins') == '60', saved(pg)['w'])
     errs_all += errs; ctx.close()
 
     # the daily puzzle and yesterday's prize
@@ -155,11 +162,16 @@ def run(browser):
     ok('daily card tells what today pays', f'{pay} מטבעות' in pg.text_content('#dSub') and pay == 120, pg.text_content('#dSub'))
     pg.click('.dc'); pg.wait_for_timeout(500)
     ok('ready screen shows the pay', pg.text_content('#rPay') == f'פרס: {pay} מטבעות')
+    ok('a newcomer is warned that the daily is hard', pg.is_visible('#rWarn'))
     pg.click('[data-act=godaily]'); pg.wait_for_timeout(1200)
     for d in secret:
         key(pg, d)
     pg.wait_for_timeout(2200)
     ok('daily win shows the coins and the streak', f'+{pay} מטבעות · רצף 3 ימים' in pg.text_content('#winCoins'), pg.text_content('#winCoins'))
+    pg.click('#nextBtn'); pg.wait_for_timeout(900)
+    ok('board opens from the daily win', 'off' not in pg.get_attribute('#boardS', 'class'))
+    pg.click('#boardS .pri'); pg.wait_for_timeout(600)
+    ok('closing it lands on the home screen', 'off' not in pg.get_attribute('#home', 'class').split() and 'off' in pg.get_attribute('#win', 'class').split() and pg.text_content('#dailyGo') == 'הטבלה')
     pg.reload(); pg.wait_for_timeout(1800)
     ok('the prize shows once', 'off' in pg.get_attribute('#prizeS', 'class'))
     errs_all += errs; ctx.close()
