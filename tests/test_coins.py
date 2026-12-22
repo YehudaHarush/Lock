@@ -125,6 +125,21 @@ def run(browser):
     API.offline = True
     pg.click('[data-act=random]'); pg.wait_for_timeout(600)
     ok('random challenge matches the open tier', pg.text_content('#gTierN') == 'קל' and pg.evaluate("document.querySelectorAll('#slots .s').length") == 3)
+    # leaving it (home, back button, reload) and coming back continues the same puzzle
+    clues = pg.text_content('#clues')
+    pg.click('#clues .t >> nth=0'); first = pg.get_attribute('#clues .t >> nth=0', 'data-d')
+    key(pg, first); pg.wait_for_timeout(200)
+    same = lambda: (pg.text_content('#clues') == clues and pg.text_content('#slots .s >> nth=0') == first
+                    and 'm1' in pg.get_attribute(f'#clues .t[data-d="{first}"] >> nth=0', 'class'))
+    pg.click('.gh [data-act=home]'); pg.wait_for_timeout(400)
+    ok('home says the random challenge continues', pg.text_content('#rndPay').startswith('להמשיך · קל'), pg.text_content('#rndPay'))
+    pg.click('[data-act=random]'); pg.wait_for_timeout(500)
+    ok('random challenge continues after going home', same())
+    pg.go_back(); pg.wait_for_timeout(400); pg.click('[data-act=random]'); pg.wait_for_timeout(500)
+    ok('random challenge continues after the back button', same())
+    pg.reload(); pg.wait_for_timeout(900); pg.click('[data-act=random]'); pg.wait_for_timeout(500)
+    ok('random challenge continues after a reload', same())
+    pg.click('[data-act=clear]')
     code = pg.evaluate("""()=>{const cl=[...document.querySelectorAll('#clues .clue')].map(c=>({g:[...c.querySelectorAll('.t')].map(t=>+t.textContent),b:c.querySelectorAll('.dots .b').length,t:c.querySelector('.ct').textContent}));
       const lines=cl.map(c=>c.t);
       const num=t=>{const N={'אחד':1,'שניים':2,'שני':2,'שלושה':3,'ארבעה':4,'מספר אחד':1};let b=0,c=0;
@@ -143,6 +158,21 @@ def run(browser):
     ok('balance already counts it', pg.text_content('#totCoins') == '60', pg.text_content('#totCoins'))
     pg.reload(); pg.wait_for_timeout(1500)
     ok('paid on the server once back online', saved(pg)['w']['coins'] == 60 and saved(pg)['rq'] == [] and pg.text_content('#totCoins') == '60', saved(pg)['w'])
+
+    # once solved it is gone: the next one is a new puzzle, and a used hint stays used
+    ok('a solved random challenge is not kept', '0' not in saved(pg)['prog'] and not pg.text_content('#rndPay').startswith('להמשיך'), saved(pg)['prog'])
+    pg.click('[data-act=random]'); pg.wait_for_timeout(500)
+    ok('after a win comes a new puzzle', pg.text_content('#clues') != clues)
+    pg.click('#hintBtn'); pg.wait_for_timeout(200); burned = saved(pg)['prog']['0']['burned']
+    pg.click('.gh [data-act=home]'); pg.wait_for_timeout(400); pg.click('[data-act=random]'); pg.wait_for_timeout(500)
+    ok('leaving does not give the hint back', len(burned) == 1 and pg.text_content('#hintN') == '0' and saved(pg)['prog']['0']['burned'] == burned)
+    # a saved puzzle whose seed no longer builds the same code is dropped
+    pg.click('.gh [data-act=home]'); pg.wait_for_timeout(300)
+    pg.evaluate("const s=JSON.parse(localStorage.getItem('lockpuzzle.v1'));s.prog[0].code='x';localStorage.setItem('lockpuzzle.v1',JSON.stringify(s))")
+    pg.reload(); pg.wait_for_timeout(900); pg.click('[data-act=random]'); pg.wait_for_timeout(500)
+    ok('a saved puzzle that changed is replaced', pg.text_content('#hintN') == '1' and saved(pg)['prog']['0']['code'] != 'x')
+    pg.click('.gh [data-act=home]'); pg.wait_for_timeout(500)
+    pg.set_viewport_size({'width': 320, 'height': 640}); pg.wait_for_timeout(200); pg.locator('[data-act=random]').screenshot(path='/tmp/rnd.png')
     errs_all += errs; ctx.close()
 
     # the daily puzzle and yesterday's prize

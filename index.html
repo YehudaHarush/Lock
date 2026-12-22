@@ -792,8 +792,8 @@ const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 
 const OPENI='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path class="shk2" d="M8 11V6.5a4 4 0 0 1 7.7-1.6"/></svg>';
 const LOCKI='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 // major.minor.patch: bump with CACHE in sw.js on every release (a test checks they match).
-// 1.0.0 launch · 1.1.0 colored clues, iPhone top bar, daily spinner · 1.2.0 levels by difficulty, version number · 1.3.0 one permanent hint that rules out a digit · 1.4.0 players: profile, stats, recovery code · 1.4.1 profile button in the top bar · 1.5.0 tutorial · 2.0.0 redesign: brass lock on green enamel · 2.1.0 moon/sun toggle, quieter home, bug reports · 2.1.1 profile buttons fill the row in the installed app · 2.1.2 pasted recovery codes keep their last character · 2.1.3 sheets scroll on small screens, back returns home, Escape closes sheets, taken names caught early · 2.1.4 short help that explains the stars · 2.2.0 share a picture of the daily result, with a streak of days · 2.2.1 share button only after solving today · 2.3.0 a clear next-level button on the win screen · 2.4.0 a map of vaults that open with stars · 2.4.1 a gentler first level; the classic riddle moves to level 5 · 2.5.0 themes · 2.6.0 coins: earned by playing, spent on themes · 2.6.1 calmer home and win screens, random challenges at the player's level
-const VERSION='2.6.1';
+// 1.0.0 launch · 1.1.0 colored clues, iPhone top bar, daily spinner · 1.2.0 levels by difficulty, version number · 1.3.0 one permanent hint that rules out a digit · 1.4.0 players: profile, stats, recovery code · 1.4.1 profile button in the top bar · 1.5.0 tutorial · 2.0.0 redesign: brass lock on green enamel · 2.1.0 moon/sun toggle, quieter home, bug reports · 2.1.1 profile buttons fill the row in the installed app · 2.1.2 pasted recovery codes keep their last character · 2.1.3 sheets scroll on small screens, back returns home, Escape closes sheets, taken names caught early · 2.1.4 short help that explains the stars · 2.2.0 share a picture of the daily result, with a streak of days · 2.2.1 share button only after solving today · 2.3.0 a clear next-level button on the win screen · 2.4.0 a map of vaults that open with stars · 2.4.1 a gentler first level; the classic riddle moves to level 5 · 2.5.0 themes · 2.6.0 coins: earned by playing, spent on themes · 2.6.1 calmer home and win screens, random challenges at the player's level · 2.6.2 an unfinished random challenge waits for the player
+const VERSION='2.6.2';
 const KEY='lockpuzzle.v1';
 let save={done:{},cur:1,prog:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s.done==='object')save=Object.assign(save,s,{prog:s.prog||{}})}catch(e){}
@@ -936,7 +936,8 @@ function renderSkinCard(){
  $('skinSub').textContent=!left.length?'כל הערכות שלך':can.length?`אפשר לקנות את ״${can[can.length-1].name}״`:`עוד ${left[0].price-bal} מטבעות לערכה ״${left[0].name}״`;
  $('totCoins').parentNode.querySelector('.cn')||$('totCoins').insertAdjacentHTML('beforebegin',COIN);
  $('totCoins').textContent=bal.toLocaleString('en-US');
- $('rndPay').textContent=`${TIERS[topTier()].name} · ${randomLeft()?'עד 30':'10'} מטבעות`;
+ const kept=(save.prog||{})[0];
+ $('rndPay').textContent=kept?`להמשיך · ${TIERS[kept.tier].name}`:`${TIERS[topTier()].name} · ${randomLeft()?'עד 30':'10'} מטבעות`;
 }
 let skArm='',skT,skBusy=false;
 function renderShop(){
@@ -1057,11 +1058,14 @@ addEventListener('popstate',()=>{
 
 function startLevel(lv,restore,daily){
  const rnd=lv===0,dly=lv===-1,tut=lv===-2;
+ // an unfinished random challenge continues where the player left it; a new one comes only after a win
+ const kept=rnd&&!restore&&save.prog&&save.prog[0];if(kept)restore=Object.assign({lv},kept,{active:0});
  const seed=rnd?(restore&&restore.seed)||((Date.now()%1e9)|0):0;
  const rt=rnd?(restore&&restore.tier!=null?restore.tier:topTier()):0;
  const t=dly?TIERS[2]:tut?TIERS[0]:rnd?TIERS[rt]:tierOf(lv);
  const d=dly?{s:[null,null,null,null],clues:daily.clues.map(k=>({g:k.g.split('').map(Number),b:k.b,c:k.c}))}:tut?{s:TUT.s,clues:TUT.clues}:rnd?build(t,seed):levelData(lv);
  const n=d.s.length;
+ if(kept&&kept.code!==d.s.join('')){delete save.prog[0];return startLevel(0)} // a game update changed what this seed builds
  G={lv,seed,tier:rt,t,n,s:d.s,clues:d.clues,entry:Array(n).fill(null),active:0,marks:{},hints:[],burned:[],maxHints:dly?(daily.max_hints??3):1,wrong:0,el:0,t0:Date.now(),solved:false,daily:dly?daily.day:null,busy:false,tut};
  if(dly){
   const pr=save.prog&&save.prog['d'+daily.day];if(pr){G.entry=pr.entry.slice();G.marks=pr.marks||{}}
@@ -1087,10 +1091,12 @@ function startLevel(lv,restore,daily){
 }
 
 function persist(){
- if(!G||!G.lv||G.solved||G.tut)return;
+ if(!G||G.solved||G.tut)return;
  save.prog=save.prog||{};
  if(G.daily){for(const k in save.prog)if(k[0]==='d'&&k!=='d'+G.daily)delete save.prog[k];save.prog['d'+G.daily]={entry:G.entry,marks:G.marks};store();return}
- save.prog[G.lv]={entry:G.entry,marks:G.marks,hints:G.hints,burned:G.burned,wrong:G.wrong,el:Date.now()-G.t0};store();
+ save.prog[G.lv]={entry:G.entry,marks:G.marks,hints:G.hints,burned:G.burned,wrong:G.wrong,el:Date.now()-G.t0};
+ if(!G.lv)Object.assign(save.prog[0],{seed:G.seed,tier:G.tier,code:G.s.join('')});
+ store();
 }
 function paint(){
  if(!G)return;
@@ -1195,7 +1201,7 @@ function win(res){
  $('nextBtn').dataset.act='next';$('shareBtn').hidden=true;
  const was=TIERS.map((_,t)=>vaultOpen(t)),tot0=starTotal();
  if(G.lv>0){save.done[G.lv]=Math.max(save.done[G.lv]||0,st);if(save.prog)delete save.prog[G.lv];store();syncProgress()}
- else if(G.lv===0){queueRandom(G.seed,st);syncProgress()}
+ else if(G.lv===0){if(save.prog)delete save.prog[0];queueRandom(G.seed,st);syncProgress()}
  const s=Math.round(G.el/1000);
  $('winStat').textContent=`זמן ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} · ${G.wrong?(G.wrong===1?'ניסיון שגוי אחד':`${G.wrong} ניסיונות שגויים`):'בניסיון הראשון'}${used()?(used()===1?' · רמז אחד':` · ${used()} רמזים`):''}`;
  $('winLock').innerHTML=lockSVG(G.n,G.s);
