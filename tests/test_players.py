@@ -16,7 +16,7 @@ def run(browser):
     ANS = answers()
     errs = []
     with db() as c:
-        c.execute("truncate daily_runs, players")
+        c.execute("truncate daily_runs, players cascade")
 
     # ---------- device A: a new visitor ----------
     ca = new_context(browser, viewport={'width': 390, 'height': 844})
@@ -77,8 +77,8 @@ def run(browser):
                      values (il_today()-3,'aaaaaaaa-1111-4000-8000-000000000001','Dani',now()-interval '3 day 1 min',now()-interval '3 day',0,1,30000,20000)""")
     pa.click('#pfBtn'); pa.wait_for_timeout(900)
     tiles = pa.evaluate("[...document.querySelectorAll('#pStats .stat b')].map(b=>b.textContent)")
-    ok('stats: solved 5 of 6, 4 wins, streak 2, best streak 3, avg and best 2:00',
-       tiles == ['5/6', '4', '2', '3', '2:00', '2:00'], tiles)
+    ok('stats: solved 5 of 6, 4 wins, streak 5 (one missed day is forgiven), avg and best 2:00',
+       tiles == ['5/6', '4', '5', '5', '2:00', '2:00'], tiles)
 
     # ---------- recovery code ----------
     pa.click('#profS [data-act=newcode]'); pa.wait_for_timeout(800)
@@ -179,4 +179,4 @@ def run(browser):
     ok('no script errors (players)', not errs, errs)
     ca.close(); cc.close()
     with db() as c:
-        c.execute("truncate daily_runs, players")
+        c.execute("truncate daily_runs, players cascade")

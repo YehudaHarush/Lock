@@ -1,0 +1,169 @@
+"""Coins: what each activity pays, streaks, leaderboard prizes, and that nothing pays twice."""
+import json
+
+from common import API, BASE, answers, db, key, new_context, ok, saved
+
+P = 'dddddddd-1111-4000-8000-0000000000'
+
+
+def page(browser, state, query=''):
+    ctx = new_context(browser, viewport={'width': 390, 'height': 844})
+    state = dict({'done': {}, 'cur': 1, 'seenHelp': 1, 'tut': 1, 'prog': {}, 'lvv': 3, 'vopen': [0], 'theme': 'light'}, **state)
+    ctx.add_init_script(f"localStorage.setItem('lockpuzzle.instx','1');if(!sessionStorage.getItem('v')){{localStorage.setItem('lockpuzzle.v1',{json.dumps(json.dumps(state))});sessionStorage.setItem('v','1')}}")
+    pg = ctx.new_page()
+    errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto(BASE + query)
+    pg.wait_for_timeout(900)
+    return ctx, pg, errs
+
+
+def wallet(c, pid, rnd='[]'):
+    return c.execute('select wallet(%s, %s::jsonb)', (pid, rnd)).fetchone()[0]
+
+
+def run_on(c, pid, back, secs, late=False):
+    """A solved run `back` days ago that took `secs` seconds (late: started that evening, finished after midnight)."""
+    at = f"((il_today()-{back})::timestamp + interval '{'23:59:50' if late else '12:00'}') at time zone 'Asia/Jerusalem'"
+    c.execute(f"insert into daily_runs(day,player_id,nickname,started_at) values (il_today()-{back},%s,'xx',{at})", (pid,))
+    c.execute(f"update daily_runs set finished_at=started_at+interval '{secs} s' where player_id=%s and day=il_today()-{back}", (pid,))
+
+
+def run(browser):
+    API.offline = False; API.delay = 0
+    errs_all = []
+    ANS = answers()
+    with db() as c:
+        c.execute('truncate daily_runs, players cascade')
+        c.execute('update daily_settings set coins_from = il_today() - 60')
+        ids = [f'{P}{i:02d}' for i in range(12)]
+        for i, p in enumerate(ids):
+            c.execute('insert into players(player_id,nickname) values (%s,%s)', (p, f'p{i}'))
+
+        # leaderboard prizes: 6 solved yesterday; the fastest one finished after midnight and doesn't compete
+        for i in range(5):
+            run_on(c, ids[i], 1, 100 + i)
+        run_on(c, ids[5], 1, 20, late=True)
+        won = [wallet(c, ids[i])['prizes'] for i in range(6)]
+        ok('places 1-3 get 50, 30, 20 and nobody else does', [[(x['rank'], x['amount']) for x in w] for w in won] == [[(1, 50)], [(2, 30)], [(3, 20)], [], [], []], won)
+        ok('a prize is paid once', wallet(c, ids[0])['prizes'] == [] and wallet(c, ids[0])['coins'] == 150, wallet(c, ids[0]))
+        for i in range(4):
+            run_on(c, ids[i], 0, 1)
+            run_on(c, ids[i], 9, 100 + i)
+        ok("today's places pay nothing yet, and a day with 4 solvers has no prizes", wallet(c, ids[0])['prizes'] == [])
+        c.execute('update daily_settings set coins_from = il_today()')
+        for i in range(5):
+            run_on(c, ids[i], 2, 100 + i)
+        ok('days before coins started have no prizes', wallet(c, ids[0])['prizes'] == [])
+
+        # daily pay and streaks, oldest day first
+        def pays(pid, days):
+            for b in days:
+                run_on(c, pid, b, 60)
+            return [r[0] for r in c.execute("select amount from coin_log where player_id=%s and kind='daily' order by ref", (pid,)).fetchall()]
+        x = pays(ids[6], range(7, -1, -1))
+        ok('daily pays 100, then 10 more each day in a row, up to 150', x == [100, 110, 120, 130, 140, 150, 150, 150], x)
+        x = pays(ids[7], [5, 4, 2, 1])
+        ok('one missed day keeps the streak', x == [100, 110, 120, 130], x)
+        ok('next daily is known in advance', wallet(c, ids[7])['next'] == 140, wallet(c, ids[7]))
+        x = pays(ids[8], [6, 4, 2])
+        ok('a second missed day in the same week breaks it', x == [100, 110, 100], x)
+        x = pays(ids[9], [10, 8, 7, 6, 5, 4, 3, 1])
+        ok('forgiven again a week later', x == [100, 110, 120, 130, 140, 150, 150, 150], x)
+        x = pays(ids[10], [5, 2])
+        ok('two missed days in a row break it', x == [100, 100], x)
+
+        # random challenges
+        p = ids[11]
+        w = wallet(c, p, json.dumps([{'s': i, 'st': 3} for i in range(1, 8)]))
+        ok('5 random challenges at 15, then 5 each', w['coins'] == 5 * 15 + 2 * 5 and w['random'] == 7, w)
+        ok('the same challenge is not paid twice', wallet(c, p, '[{"s":3,"st":3}]')['coins'] == 85)
+        ok('bad input pays nothing', wallet(c, p, '[{"s":"x","st":3},{"s":99,"st":9},{}]')['coins'] == 85)
+
+        # buying
+        c.execute("insert into coin_log(player_id,kind,ref,amount) values (%s,'level','1',250)", (p,))
+        c.execute('set role anon')
+        a = c.execute("select skin_buy(%s,'neon')", (p,)).fetchone()[0]
+        b = c.execute("select skin_buy(%s,'neon')", (p,)).fetchone()[0]
+        ok('buying takes the price once', a['coins'] == b['coins'] == 35 and b['own'] == ['neon'], (a, b))
+        try:
+            c.execute("select skin_buy(%s,'royal')", (p,)); ok('not enough coins is refused', False)
+        except Exception as e:
+            ok('not enough coins is refused', 'not enough' in str(e))
+        for q in ['select * from coin_log', "insert into coin_log values ('" + p + "','rank','x',9999)", "select wallet_state('" + p + "')", 'update skins set price=1']:
+            try:
+                c.execute(q); ok(f'public key blocked: {q[:28]}', False)
+            except Exception as e:
+                ok(f'public key blocked: {q[:28]}', 'permission denied' in str(e))
+        c.execute('reset role')
+
+    # in the game: a level pays for its stars, and improving it pays the difference
+    ctx, pg, errs = page(browser, {'done': {'1': 1}})
+    ok('coins show under the stars', pg.text_content('#totCoins') == '10', pg.text_content('#totCoins'))
+    pg.click('[data-lv="1"]'); pg.wait_for_timeout(500)
+    for d in ANS[1]:
+        key(pg, d)
+    pg.wait_for_timeout(1500)
+    ok('better result: only the new stars pay', '+20 מטבעות' in pg.text_content('#winCoins'), pg.text_content('#winCoins'))
+    ok('win sheet shows the way to the next theme', 'עוד 270 לערכה ״ניאון״' in pg.text_content('#winCoins'), pg.text_content('#winCoins'))
+    pg.wait_for_timeout(1500)
+    ok('the server agrees', saved(pg)['w']['coins'] == 30, saved(pg)['w'])
+    pg.click('#win [data-act=home]'); pg.wait_for_timeout(400); pg.click('[data-lv="1"]'); pg.wait_for_timeout(500)
+    for d in ANS[1]:
+        key(pg, d)
+    pg.wait_for_timeout(1500)
+    ok('a replay with no new stars shows no coins', not pg.is_visible('#winCoins') and not pg.is_visible('#winVault .cn'))
+    pg.click('#win [data-act=home]'); pg.wait_for_timeout(400)
+
+    # random challenge solved offline is paid when the connection returns
+    API.offline = True
+    pg.click('[data-act=random]'); pg.wait_for_timeout(600)
+    code = pg.evaluate("""()=>{const cl=[...document.querySelectorAll('#clues .clue')].map(c=>({g:[...c.querySelectorAll('.t')].map(t=>+t.textContent),b:c.querySelectorAll('.dots .b').length,t:c.querySelector('.ct').textContent}));
+      const lines=cl.map(c=>c.t);
+      const num=t=>{const N={'אחד':1,'שניים':2,'שני':2,'שלושה':3,'ארבעה':4,'מספר אחד':1};let b=0,c=0;
+        if(t==='אין מספרים נכונים')return[0,0];
+        const m=t.match(/^(אחד|שניים|שלושה|ארבעה) נכו.+?ובמקום, ו(אחד|שניים|שלושה|ארבעה)/);if(m)return[N[m[1]],N[m[2]]];
+        const k=t.startsWith('מספר אחד')?1:N[t.split(' ')[0]];return t.includes('אך לא')?[0,k]:[k,0]};
+      const C=cl.map((c,i)=>({g:c.g,f:num(lines[i])}));
+      for(let n=0;n<10000;n++){const p=String(n).padStart(4,'0').split('').map(Number);if(new Set(p).size<4)continue;
+        if(C.every(k=>{let b=0,c=0;k.g.forEach((d,i)=>{if(p[i]===d)b++;else if(p.includes(d))c++});return b===k.f[0]&&c===k.f[1]}))return p.join('')}}""")
+    for d in code:
+        key(pg, d)
+    pg.wait_for_timeout(2600)
+    ok('random challenge pays 15, offline too', '+15 מטבעות' in pg.text_content('#winCoins') and saved(pg)['w']['coins'] == 30 and len(saved(pg)['rq']) == 1, pg.text_content('#winCoins'))
+    API.offline = False
+    pg.click('#win [data-act=home]'); pg.wait_for_timeout(300)
+    ok('balance already counts it', pg.text_content('#totCoins') == '45', pg.text_content('#totCoins'))
+    pg.reload(); pg.wait_for_timeout(1500)
+    ok('paid on the server once back online', saved(pg)['w']['coins'] == 45 and saved(pg)['rq'] == [] and pg.text_content('#totCoins') == '45', saved(pg)['w'])
+    errs_all += errs; ctx.close()
+
+    # the daily puzzle and yesterday's prize
+    me = ids[1]
+    with db() as c:
+        c.execute('delete from daily_runs where day in (il_today(), il_today()-1)')
+        c.execute("delete from coin_log where kind in ('rank','daily')")
+        c.execute('update daily_settings set coins_from = il_today() - 1')
+        for i in range(5):
+            run_on(c, ids[i], 1, 100 + i)
+        secret = c.execute('select secret from daily_puzzles where day=il_today()').fetchone()[0]
+    ctx, pg, errs = page(browser, {'pid': me, 'nick': 'p1', 'reg': 1})
+    pg.wait_for_timeout(1200)
+    ok("yesterday's prize greets the player", 'off' not in pg.get_attribute('#prizeS', 'class') and 'אתמול סיימת במקום 2 וקיבלת 30 מטבעות' in pg.text_content('#prD'), pg.text_content('#prD'))
+    pg.click('#prizeS .pri'); pg.wait_for_timeout(400)
+    pay = saved(pg)['w']['next']
+    ok('daily card tells what today pays', f'{pay} מטבעות' in pg.text_content('#dSub') and pay == 120, pg.text_content('#dSub'))
+    pg.click('.dc'); pg.wait_for_timeout(500)
+    ok('ready screen shows the pay', pg.text_content('#rPay') == f'פרס: {pay} מטבעות')
+    pg.click('[data-act=godaily]'); pg.wait_for_timeout(1200)
+    for d in secret:
+        key(pg, d)
+    pg.wait_for_timeout(2200)
+    ok('daily win shows the coins and the streak', f'+{pay} מטבעות · רצף 3 ימים' in pg.text_content('#winCoins'), pg.text_content('#winCoins'))
+    pg.reload(); pg.wait_for_timeout(1800)
+    ok('the prize shows once', 'off' in pg.get_attribute('#prizeS', 'class'))
+    errs_all += errs; ctx.close()
+
+    ok('no script errors (coins)', not errs_all, errs_all)
+    with db() as c:
+        c.execute('truncate daily_runs, players cascade')
