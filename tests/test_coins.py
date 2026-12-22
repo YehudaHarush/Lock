@@ -168,16 +168,27 @@ def run(browser):
     ok('leaving does not give the hint back', len(burned) == 1 and pg.text_content('#hintN') == '0' and saved(pg)['prog']['0']['burned'] == burned)
     # a player who is stuck can swap it for another one; one tap alone changes nothing
     clues = pg.text_content('#clues'); coins = saved(pg)['w']['coins']; pg.click('#otherBtn'); pg.wait_for_timeout(200)
-    ok('swapping asks first', pg.text_content('#otherBtn') == 'לוותר על החידה הזאת?' and pg.text_content('#clues') == clues)
+    ok('swapping asks first', 'arm' in (pg.get_attribute('#otherBtn', 'class') or '') and 'הקישו שוב' in pg.text_content('#toast') and pg.text_content('#clues') == clues)
     pg.wait_for_timeout(3100)
-    ok('and calms down if not confirmed', pg.text_content('#otherBtn') == 'חידה אחרת' and pg.text_content('#clues') == clues)
+    ok('and calms down if not confirmed', 'arm' not in pg.get_attribute('#otherBtn', 'class') and pg.text_content('#clues') == clues)
     pg.click('#otherBtn'); pg.click('#otherBtn'); pg.wait_for_timeout(500)
-    ok('second tap brings another puzzle with a fresh hint', pg.text_content('#clues') != clues and pg.text_content('#hintN') == '1' and pg.text_content('#otherBtn') == 'חידה אחרת')
+    ok('second tap brings another puzzle with a fresh hint', pg.text_content('#clues') != clues and pg.text_content('#hintN') == '1' and 'arm' not in pg.get_attribute('#otherBtn', 'class'))
     ok('swapping pays nothing', saved(pg)['w']['coins'] == coins and saved(pg)['rq'] == [])
     clues = pg.text_content('#clues'); pg.click('.gh [data-act=home]'); pg.wait_for_timeout(400); pg.click('[data-act=random]'); pg.wait_for_timeout(500)
     ok('the swapped-in puzzle is the one that waits', pg.text_content('#clues') == clues)
     pg.click('.gh [data-act=home]'); pg.wait_for_timeout(400); pg.click('[data-lv="1"]'); pg.wait_for_timeout(500)
     ok('levels have no swap button', not pg.is_visible('#otherBtn'))
+    # the button sits by the code, in full view on every phone, for 3 and 4 digits
+    pg.click('.gh [data-act=home]'); pg.wait_for_timeout(400)
+    for tier in (0, 3):
+        pg.evaluate("t=>{const s=JSON.parse(localStorage.getItem('lockpuzzle.v1'));delete s.prog[0];s.vopen=[0,1,2,3].slice(0,t+1);localStorage.setItem('lockpuzzle.v1',JSON.stringify(s))}", tier)
+        pg.reload(); pg.wait_for_timeout(700); pg.click('[data-act=random]'); pg.wait_for_timeout(500)
+        for w, h in ((320, 568), (375, 667), (390, 660), (430, 932)):
+            pg.set_viewport_size({'width': w, 'height': h}); pg.wait_for_timeout(150)
+            fit = pg.evaluate("""()=>{const R=q=>document.querySelector(q).getBoundingClientRect(),b=R('#otherBtn'),s=R('#slots'),k=R('#keys'),d=R('.dock');
+              return b.width>0&&b.right<=innerWidth&&b.left>=s.right&&b.top>=d.top&&b.bottom<=k.top&&k.bottom<=innerHeight}""")
+            ok(f'swap button in full view: tier {tier}, {w}x{h}', fit)
+    pg.set_viewport_size({'width': 390, 'height': 844})
     # a saved puzzle whose seed no longer builds the same code is dropped
     pg.click('.gh [data-act=home]'); pg.wait_for_timeout(300)
     pg.evaluate("const s=JSON.parse(localStorage.getItem('lockpuzzle.v1'));s.prog[0].code='x';localStorage.setItem('lockpuzzle.v1',JSON.stringify(s))")
