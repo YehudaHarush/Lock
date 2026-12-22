@@ -208,6 +208,9 @@ body.ingame .sbar{background:var(--bg)}
 .ghost small{font-size:12.5px;font-weight:500;color:var(--mute)}
 .ghost:active{background:var(--plate)}
 .reset{display:block;margin:22px auto 0;color:var(--mute);font-size:14px;height:44px;padding:0 12px}
+#otherBtn{display:block;margin:14px auto 0;padding:9px 18px;min-height:40px;border:1.5px solid var(--line);border-radius:10px;font:500 14px/1.2 Heebo,sans-serif;color:var(--mute)}
+#otherBtn[hidden]{display:none}
+#otherBtn.arm{color:var(--rust);border-color:currentColor;font-weight:600}
 .reset.arm{color:var(--rust);font-weight:600}
 .ver{text-align:center;color:var(--mute);font-size:13px;margin:4px 0 0;opacity:.8;font-variant-numeric:tabular-nums}
 </style>
@@ -363,7 +366,7 @@ body.ingame .sbar{background:var(--bg)}
     <button class="ib" data-act="help" aria-label="איך משחקים"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17.2v.1"/></svg></button>
     <button class="ib" id="hintBtn" data-act="hint" aria-label="רמז"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg><i id="hintN">2</i></button>
   </header>
-  <div class="board"><div class="bin"><div id="clues"></div><p class="tip">הקשה על ספרה מסמנת אותה: פעם אחת "לא בקוד", פעמיים "בקוד".</p></div></div>
+  <div class="board"><div class="bin"><div id="clues"></div><p class="tip">הקשה על ספרה מסמנת אותה: פעם אחת "לא בקוד", פעמיים "בקוד".</p><button id="otherBtn" data-act="other" hidden>חידה אחרת</button></div></div>
 
 <style>
 .dock{position:relative;z-index:1;padding:14px max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 14px) max(16px,env(safe-area-inset-left,0px));background:var(--heroimg),var(--enamel);color:var(--ivory)}
@@ -792,7 +795,7 @@ const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 
 const OPENI='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path class="shk2" d="M8 11V6.5a4 4 0 0 1 7.7-1.6"/></svg>';
 const LOCKI='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 // major.minor.patch: bump with CACHE in sw.js on every release (a test checks they match).
-// 1.0.0 launch · 1.1.0 colored clues, iPhone top bar, daily spinner · 1.2.0 levels by difficulty, version number · 1.3.0 one permanent hint that rules out a digit · 1.4.0 players: profile, stats, recovery code · 1.4.1 profile button in the top bar · 1.5.0 tutorial · 2.0.0 redesign: brass lock on green enamel · 2.1.0 moon/sun toggle, quieter home, bug reports · 2.1.1 profile buttons fill the row in the installed app · 2.1.2 pasted recovery codes keep their last character · 2.1.3 sheets scroll on small screens, back returns home, Escape closes sheets, taken names caught early · 2.1.4 short help that explains the stars · 2.2.0 share a picture of the daily result, with a streak of days · 2.2.1 share button only after solving today · 2.3.0 a clear next-level button on the win screen · 2.4.0 a map of vaults that open with stars · 2.4.1 a gentler first level; the classic riddle moves to level 5 · 2.5.0 themes · 2.6.0 coins: earned by playing, spent on themes · 2.6.1 calmer home and win screens, random challenges at the player's level · 2.6.2 an unfinished random challenge waits for the player
+// 1.0.0 launch · 1.1.0 colored clues, iPhone top bar, daily spinner · 1.2.0 levels by difficulty, version number · 1.3.0 one permanent hint that rules out a digit · 1.4.0 players: profile, stats, recovery code · 1.4.1 profile button in the top bar · 1.5.0 tutorial · 2.0.0 redesign: brass lock on green enamel · 2.1.0 moon/sun toggle, quieter home, bug reports · 2.1.1 profile buttons fill the row in the installed app · 2.1.2 pasted recovery codes keep their last character · 2.1.3 sheets scroll on small screens, back returns home, Escape closes sheets, taken names caught early · 2.1.4 short help that explains the stars · 2.2.0 share a picture of the daily result, with a streak of days · 2.2.1 share button only after solving today · 2.3.0 a clear next-level button on the win screen · 2.4.0 a map of vaults that open with stars · 2.4.1 a gentler first level; the classic riddle moves to level 5 · 2.5.0 themes · 2.6.0 coins: earned by playing, spent on themes · 2.6.1 calmer home and win screens, random challenges at the player's level · 2.6.2 an unfinished random challenge waits for the player, or can be swapped for another
 const VERSION='2.6.2';
 const KEY='lockpuzzle.v1';
 let save={done:{},cur:1,prog:{}};
@@ -1058,7 +1061,7 @@ addEventListener('popstate',()=>{
 
 function startLevel(lv,restore,daily){
  const rnd=lv===0,dly=lv===-1,tut=lv===-2;
- // an unfinished random challenge continues where the player left it; a new one comes only after a win
+ // an unfinished random challenge continues where the player left it; a new one comes after a win or the "other puzzle" button
  const kept=rnd&&!restore&&save.prog&&save.prog[0];if(kept)restore=Object.assign({lv},kept,{active:0});
  const seed=rnd?(restore&&restore.seed)||((Date.now()%1e9)|0):0;
  const rt=rnd?(restore&&restore.tier!=null?restore.tier:topTier()):0;
@@ -1075,6 +1078,7 @@ function startLevel(lv,restore,daily){
  if(restore&&restore.lv===lv){Object.assign(G,{entry:restore.entry,active:restore.active,marks:restore.marks,hints:restore.hints||[],burned:restore.burned||[],wrong:restore.wrong,el:restore.el||0});G.t0=Date.now()-G.el}
  document.documentElement.style.setProperty('--ts',n===3?'46px':'40px');
  $('gLv').textContent=tut?'הדרכה':dly?'חידה יומית':rnd?'אתגר אקראי':`שלב ${lv}`;
+ $('otherBtn').hidden=!rnd;$('otherBtn').classList.remove('arm');$('otherBtn').textContent='חידה אחרת';
  $('gTierN').textContent=tut?'שלב היכרות':t.name;
  $('gClock').textContent=fmt(Date.now()-G.t0);
  $('codeSub').textContent=`${n} ספרות שונות`;
@@ -1308,7 +1312,7 @@ $('cb').addEventListener('click',e=>{
 },true));
 addEventListener('resize',()=>{if(T&&!T.wait)tutShow()});
 
-let rstT;
+let rstT,othT;
 // Wiping progress needs the word typed out, so it can't happen by a stray tap
 const RESET_WORD='איפוס';
 const resetOk=()=>$('resetIn').value.trim()===RESET_WORD;
@@ -1361,6 +1365,12 @@ document.addEventListener('click',e=>{
   clearTimeout(rstT);b.classList.remove('arm');
   G.entry=G.entry.map((v,i)=>G.hints.includes(i)?v:null);G.marks={};G.active=Math.max(0,nextFree(0));
   paint();buzz(15);toast('השלב התחיל מחדש. הזמן ממשיך');return;
+ }
+ if(a==='other'){ // drop a random challenge the player is stuck on; the second tap confirms
+  if(G.lv!==0||G.solved||G.busy||G.lock)return;
+  clearTimeout(othT);
+  if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='לוותר על החידה הזאת?';othT=setTimeout(()=>{b.classList.remove('arm');b.textContent='חידה אחרת'},3000);return}
+  if(save.prog)delete save.prog[0];clearTimeout(chkT);return startLevel(0);
  }
  if(a==='slot'){const i=+b.dataset.i;if(G.solved||G.hints.includes(i))return;G.active=i;return paint()}
  if(a==='mark'){const d=b.dataset.d;if(G.burned.includes(+d)){toast(`הספרה ${d} נפסלה ברמז`);return}G.marks[d]=((G.marks[d]||0)+1)%3;buzz(8);return paint()}

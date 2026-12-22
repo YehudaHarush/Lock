@@ -166,6 +166,18 @@ def run(browser):
     pg.click('#hintBtn'); pg.wait_for_timeout(200); burned = saved(pg)['prog']['0']['burned']
     pg.click('.gh [data-act=home]'); pg.wait_for_timeout(400); pg.click('[data-act=random]'); pg.wait_for_timeout(500)
     ok('leaving does not give the hint back', len(burned) == 1 and pg.text_content('#hintN') == '0' and saved(pg)['prog']['0']['burned'] == burned)
+    # a player who is stuck can swap it for another one; one tap alone changes nothing
+    clues = pg.text_content('#clues'); coins = saved(pg)['w']['coins']; pg.click('#otherBtn'); pg.wait_for_timeout(200)
+    ok('swapping asks first', pg.text_content('#otherBtn') == 'לוותר על החידה הזאת?' and pg.text_content('#clues') == clues)
+    pg.wait_for_timeout(3100)
+    ok('and calms down if not confirmed', pg.text_content('#otherBtn') == 'חידה אחרת' and pg.text_content('#clues') == clues)
+    pg.click('#otherBtn'); pg.click('#otherBtn'); pg.wait_for_timeout(500)
+    ok('second tap brings another puzzle with a fresh hint', pg.text_content('#clues') != clues and pg.text_content('#hintN') == '1' and pg.text_content('#otherBtn') == 'חידה אחרת')
+    ok('swapping pays nothing', saved(pg)['w']['coins'] == coins and saved(pg)['rq'] == [])
+    clues = pg.text_content('#clues'); pg.click('.gh [data-act=home]'); pg.wait_for_timeout(400); pg.click('[data-act=random]'); pg.wait_for_timeout(500)
+    ok('the swapped-in puzzle is the one that waits', pg.text_content('#clues') == clues)
+    pg.click('.gh [data-act=home]'); pg.wait_for_timeout(400); pg.click('[data-lv="1"]'); pg.wait_for_timeout(500)
+    ok('levels have no swap button', not pg.is_visible('#otherBtn'))
     # a saved puzzle whose seed no longer builds the same code is dropped
     pg.click('.gh [data-act=home]'); pg.wait_for_timeout(300)
     pg.evaluate("const s=JSON.parse(localStorage.getItem('lockpuzzle.v1'));s.prog[0].code='x';localStorage.setItem('lockpuzzle.v1',JSON.stringify(s))")
