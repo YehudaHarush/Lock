@@ -139,6 +139,7 @@ def run_more(browser):
     pg.click('[data-lv="2"]'); pg.wait_for_timeout(500); pg.click('[data-act=home]'); pg.wait_for_timeout(600)
     ok('home button leaves no extra history step', pg.evaluate("history.state") is None and pg.is_visible('#contBtn'))
     c.close()
+    run_back(browser, played)
     # a taken name is caught on the name sheet
     with db() as d:
         d.execute("insert into players(player_id,nickname) values ('aaaaaaaa-1111-4111-8111-0000000000f1','תפוס') on conflict do nothing")
@@ -150,6 +151,65 @@ def run_more(browser):
     ok('taken name is caught when chosen', 'off' not in pg.get_attribute('#nickS', 'class') and 'תפוס' in pg.text_content('#nickMsg') and 'off' in pg.get_attribute('#readyS', 'class'))
     pg.fill('#nickIn', 'פנוי לגמרי'); pg.click('#nickS .pri'); pg.wait_for_timeout(900)
     ok('a free name goes on to the daily', 'off' in pg.get_attribute('#nickS', 'class'))
+    c.close()
+
+
+def run_back(browser, played):
+    """Android's back button closes what is on top, one step at a time, and never leaves the game early."""
+    c = new_context(browser, viewport={'width': 390, 'height': 844})
+    c.add_init_script(f"if(!sessionStorage.getItem('u')){{localStorage.setItem('lockpuzzle.v1',{json.dumps(json.dumps(played))});sessionStorage.setItem('u','1')}}")
+    pg = c.new_page()
+    errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto(BASE); pg.wait_for_timeout(600)
+
+    def back():
+        pg.evaluate("history.back()"); pg.wait_for_timeout(500)
+
+    def is_open(i):
+        return 'off' not in pg.get_attribute('#' + i, 'class')
+
+    def depth():
+        return pg.evaluate("(history.state||{}).d||0")
+
+    for act, sheet in [('shop', 'shopS'), ('profile', 'profS'), ('help', 'helpS'), ('board', 'boardS')]:
+        pg.click(f'#home [data-act={act}] >> nth=0'); pg.wait_for_timeout(700)
+        opened = is_open(sheet) and depth() == 1
+        back()
+        ok(f'back closes {sheet} and stays in the game', opened and not is_open(sheet) and pg.is_visible('#home') and depth() == 0, (opened, depth()))
+    pg.click('#home [data-act=shop] >> nth=0'); pg.wait_for_timeout(500)
+    pg.click('#shopS .pri'); pg.wait_for_timeout(500)
+    ok('closing with the button leaves no extra history step', depth() == 0 and not is_open('shopS'), depth())
+    # a sheet over a sheet
+    pg.click('#pfBtn'); pg.wait_for_timeout(600); pg.click('[data-act=restore]'); pg.wait_for_timeout(600)
+    two = depth(); back()
+    ok('back closes only the top sheet', two == 2 and not is_open('restS') and is_open('profS') and depth() == 1, (two, depth()))
+    # one sheet replaced by another
+    pg.click('#profS [data-act=bug]'); pg.wait_for_timeout(600)
+    ok('swapping sheets keeps one step', is_open('bugS') and depth() == 1, depth())
+    back()
+    ok('back closes the second sheet', not is_open('bugS') and depth() == 0, depth())
+    # inside a level
+    pg.click('[data-lv="2"]'); pg.wait_for_timeout(600); pg.click('#game [data-act=help]'); pg.wait_for_timeout(500)
+    back()
+    ok('back closes help and stays in the level', not is_open('helpS') and pg.is_visible('#keys') and depth() == 1, depth())
+    back()
+    ok('the next back returns home', pg.is_visible('#home') and depth() == 0, depth())
+    # the win sheet
+    from common import answers, key
+    pg.click('[data-lv="2"]'); pg.wait_for_timeout(600)
+    for d in answers()[2]: key(pg, d)
+    pg.wait_for_timeout(1800)
+    won = is_open('win'); back(); pg.wait_for_timeout(300)
+    ok('back from the win sheet returns home', won and not is_open('win') and pg.is_visible('#home') and depth() == 0, (won, depth()))
+    # the tutorial
+    pg.click('#home [data-act=help] >> nth=0'); pg.wait_for_timeout(500); pg.click('#helpS [data-act=tutorial]'); pg.wait_for_timeout(900)
+    tut = pg.is_visible('#cb'); back()
+    ok('back leaves the tutorial for the home screen', tut and not pg.is_visible('#cb') and pg.is_visible('#home') and depth() == 0, (tut, depth()))
+    # a reload with a sheet open starts clean
+    pg.click('#home [data-act=shop] >> nth=0'); pg.wait_for_timeout(500); pg.reload(); pg.wait_for_timeout(900)
+    ok('reload with a sheet open leaves no extra step', depth() == 0 and pg.is_visible('#home'), depth())
+    ok('no script errors (back button)', not errs, errs)
     c.close()
 
 
