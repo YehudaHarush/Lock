@@ -796,8 +796,8 @@ const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 
 const OPENI='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path class="shk2" d="M8 11V6.5a4 4 0 0 1 7.7-1.6"/></svg>';
 const LOCKI='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 // major.minor.patch: bump with CACHE in sw.js on every release (a test checks they match).
-// 1.0.0 launch · 1.1.0 colored clues, iPhone top bar, daily spinner · 1.2.0 levels by difficulty, version number · 1.3.0 one permanent hint that rules out a digit · 1.4.0 players: profile, stats, recovery code · 1.4.1 profile button in the top bar · 1.5.0 tutorial · 2.0.0 redesign: brass lock on green enamel · 2.1.0 moon/sun toggle, quieter home, bug reports · 2.1.1 profile buttons fill the row in the installed app · 2.1.2 pasted recovery codes keep their last character · 2.1.3 sheets scroll on small screens, back returns home, Escape closes sheets, taken names caught early · 2.1.4 short help that explains the stars · 2.2.0 share a picture of the daily result, with a streak of days · 2.2.1 share button only after solving today · 2.3.0 a clear next-level button on the win screen · 2.4.0 a map of vaults that open with stars · 2.4.1 a gentler first level; the classic riddle moves to level 5 · 2.5.0 themes · 2.6.0 coins: earned by playing, spent on themes · 2.6.1 calmer home and win screens, random challenges at the player's level · 2.6.2 an unfinished random challenge waits for the player, or can be swapped for another
-const VERSION='2.6.2';
+// 1.0.0 launch · 1.1.0 colored clues, iPhone top bar, daily spinner · 1.2.0 levels by difficulty, version number · 1.3.0 one permanent hint that rules out a digit · 1.4.0 players: profile, stats, recovery code · 1.4.1 profile button in the top bar · 1.5.0 tutorial · 2.0.0 redesign: brass lock on green enamel · 2.1.0 moon/sun toggle, quieter home, bug reports · 2.1.1 profile buttons fill the row in the installed app · 2.1.2 pasted recovery codes keep their last character · 2.1.3 sheets scroll on small screens, back returns home, Escape closes sheets, taken names caught early · 2.1.4 short help that explains the stars · 2.2.0 share a picture of the daily result, with a streak of days · 2.2.1 share button only after solving today · 2.3.0 a clear next-level button on the win screen · 2.4.0 a map of vaults that open with stars · 2.4.1 a gentler first level; the classic riddle moves to level 5 · 2.5.0 themes · 2.6.0 coins: earned by playing, spent on themes · 2.6.1 calmer home and win screens, random challenges at the player's level · 2.6.2 an unfinished random challenge waits for the player, or can be swapped for another · 2.6.3 back on Android closes the open window instead of leaving the game
+const VERSION='2.6.3';
 const KEY='lockpuzzle.v1';
 let save={done:{},cur:1,prog:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s.done==='object')save=Object.assign(save,s,{prog:s.prog||{}})}catch(e){}
@@ -1048,17 +1048,41 @@ function show(v){
  $('game').classList.toggle('off',v!=='game');
  document.body.classList.toggle('ingame',v==='game');
  if(v==='home'){renderHome();$('win').classList.add('off')}
- // a history entry for the level, so Android/browser "back" returns home instead of leaving the game
- if(v==='game'&&!(history.state&&history.state.lvl))try{history.pushState({lvl:1},'')}catch(e){}
- if(v==='home'&&history.state&&history.state.lvl)try{history.back()}catch(e){}
 }
-addEventListener('popstate',()=>{
- if(view!=='game')return;
- if(T){try{history.pushState({lvl:1},'')}catch(e){}return} // the tutorial has its own skip button
- document.querySelectorAll('.sheet:not(.off)').forEach(s=>s.classList.add('off'));
+
+// Android/browser "back" closes the top sheet, then the level, and only then leaves the game.
+// The history holds one entry for the level and one for each open sheet, matching what is on screen.
+const openSheets=()=>[...document.querySelectorAll('.sheet:not(.off)')];
+const navWant=()=>(view==='game'?1:0)+openSheets().length;
+const navAt=()=>(history.state&&history.state.d)||0;
+let navT=0; // set while our own history.go() is on its way
+function navSync(){
+ if(navT)return;
+ const want=navWant();let at=navAt();
+ try{
+  if(at>want){navT=setTimeout(()=>{navT=0;navSync()},600);history.go(want-at)}
+  else while(at<want)history.pushState({d:++at},'');
+ }catch(e){}
+}
+function closeTop(){
+ const op=openSheets();if(!op.length)return false;
+ op[op.length-1].classList.add('off');
+ if(op.length===1&&view==='game'&&G&&G.solved&&!T)leaveLevel(); // nothing left to do on a solved level
+ if(document.activeElement)document.activeElement.blur();
+ return true;
+}
+function leaveLevel(){
+ if(T){T=null;G=null;$('coach').classList.add('off');document.body.classList.remove('tut')} // not marked as done: it is offered again
  $('winLock').classList.remove('open');if(G&&!G.solved){G.el=Date.now()-G.t0;persist()}
  show('home');
+}
+addEventListener('popstate',()=>{
+ if(navT){clearTimeout(navT);navT=0}
+ else for(let k=navWant()-navAt();k>0;k--)if(!closeTop()&&view==='game')leaveLevel();
+ navSync();
 });
+// every sheet opens and closes through its class, so watching the classes covers them all
+{const mo=new MutationObserver(navSync);[...document.querySelectorAll('.sheet'),$('game')].forEach(el=>mo.observe(el,{attributes:true,attributeFilter:['class']}))}
 
 function startLevel(lv,restore,daily){
  const rnd=lv===0,dly=lv===-1,tut=lv===-2;
@@ -1334,7 +1358,7 @@ document.addEventListener('click',e=>{
  if(a==='editnick'){$('boardS').classList.add('off');$('profS').classList.add('off');return askNick('edit')}
  if(a==='godaily'){$('readyS').classList.add('off');return openDaily(true)}
  if(a==='closenick'||a==='closebug'||a==='closeboard'||a==='closeready'||a==='closereset'||a==='closeshop'||a==='closeprize'||a==='closeprof'||a==='closerest'){const sh=b.closest('.sheet');if(b.classList.contains('sheet')&&e.target!==b)return;sh.classList.add('off');return}
- if(a==='home'){$('winLock').classList.remove('open');if(G&&!G.solved){G.el=Date.now()-G.t0;persist()}return show('home')}
+ if(a==='home')return leaveLevel();
  if(a==='cont')return goLevel(+$('contBtn').dataset.lv||0);
  if(a==='play')return goLevel(+b.dataset.lv);
  if(a==='tutorial'){$('helpS').classList.add('off');return startTut(view==='game'?'help':'card')}
@@ -1383,7 +1407,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Enter'&&document.activeElement&&document.activeElement.id==='resetIn'){doReset();return}
  if(e.key==='Enter'&&document.activeElement&&document.activeElement.id==='restIn'){doRestore();return}
  if(e.key==='Enter'&&!$('win').classList.contains('off')&&!(document.activeElement&&document.activeElement.closest('#win'))){$('nextBtn').click();e.preventDefault();return}
- if(e.key==='Escape'){const op=[...document.querySelectorAll('.sheet:not(.off)')];if(op.length){op[op.length-1].classList.add('off');if(op.length===1&&view==='game'&&G&&G.solved&&!T)show('home');if(document.activeElement)document.activeElement.blur();e.preventDefault()}return}
+ if(e.key==='Escape'){if(closeTop())e.preventDefault();return}
  if(document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))return; // typing in a box is not playing
  if(view!=='game'||!G)return;
  if(T&&!/key/.test(TSTEPS[T.i].allow||''))return;
@@ -1694,6 +1718,7 @@ function start(data){
  syncProgress(true);
  if(data&&data.view==='game'&&data.g&&typeof data.g.lv==='number'&&data.g.lv>=0){startLevel(data.g.lv,data.g)}
  else show('home');
+ navSync(); // a reload keeps the old history entry
 }
 window.claude?.hot?.snapshot?.(()=>({view,g:G&&!G.solved?{lv:G.lv,seed:G.seed,tier:G.tier,entry:G.entry,active:G.active,marks:G.marks,hints:G.hints,burned:G.burned,wrong:G.wrong,el:Date.now()-G.t0}:null}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
