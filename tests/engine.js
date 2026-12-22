@@ -51,8 +51,8 @@ ok('every puzzle appears exactly once', new Set(flat).size === 40 && flat.every(
 // Random challenges
 bad = 0; let slow = 0;
 for (let i = 0; i < 300; i++) {
-  const t0 = Date.now(), d = build(TIERS[3], i * 7919 + 3), ms = Date.now() - t0;
-  if (!d || solCount(4, d.clues) !== 1 || !fits(d.s, d.clues) || d.clues.some(k => k.b + k.c === 0)) bad++;
+  const t = TIERS[i % 4], t0 = Date.now(), d = build(t, i * 7919 + 3), ms = Date.now() - t0;
+  if (!d || solCount(t.len, d.clues) !== 1 || !fits(d.s, d.clues) || (t.zero < 0 && d.clues.some(k => k.b + k.c === 0))) bad++;
   if (ms > 500) slow++;
 }
 ok('300 random challenges have exactly one solution', bad === 0, bad);
