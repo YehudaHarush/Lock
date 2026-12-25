@@ -148,7 +148,7 @@ body.ingame .sbar{background:var(--bg)}
 <section id="home" class="scr">
   <div class="hero">
     <div class="hin">
-      <div class="htop"><div class="hl"><button class="pfb" id="pfBtn" data-act="profile"><span class="pfa" id="pfAv" aria-hidden="true"></span><span id="pfName">פרופיל</span></button><button class="thb" id="themeBtn" data-act="theme"></button><button class="thb" data-act="sound"></button></div><div class="hr"><div class="tot" aria-label="כוכבים"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg><span id="totStars" dir="ltr">0 / 120</span></div><button class="tot cnb" id="coinBtn" hidden data-act="shop" aria-label="מטבעות, לחנות ערכות הנושא"><span id="totCoins" dir="ltr">0</span></button></div></div>
+      <div class="htop"><div class="hl"><button class="pfb" id="pfBtn" data-act="profile"><span class="pfa" id="pfAv" aria-hidden="true"></span><span id="pfName">פרופיל</span></button><button class="thb" id="themeBtn" data-act="theme"></button><button class="thb" id="sndBtn" data-act="sound"></button></div><div class="hr"><div class="tot" aria-label="כוכבים"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg><span id="totStars" dir="ltr">0 / 120</span></div><button class="tot cnb" id="coinBtn" hidden data-act="shop" aria-label="מטבעות, לחנות ערכות הנושא"><span id="totCoins" dir="ltr">0</span></button></div></div>
       <h1>פתח את המנעול</h1>
       <p>חידות היגיון של קוד ורמזים. 40 שלבים, מקל ועד מומחה.</p>
       <div class="dial" id="heroLock" aria-hidden="true"></div>
@@ -373,9 +373,6 @@ body.ingame .sbar{background:var(--bg)}
 .cl{display:flex;align-items:center;gap:10px;font:var(--hw) 21px/1.15 var(--head)}
 .cl small{display:block;font:400 13px/1.4 Heebo,sans-serif;color:color-mix(in srgb,var(--ivory) 72%,transparent)}
 #miniLock{display:none}
-#sndBtn{position:relative;display:inline-grid;place-items:center;width:26px;height:24px;margin-inline-start:6px;vertical-align:middle;color:var(--brass)}
-#sndBtn::after{content:"";position:absolute;inset:-14px -10px -4px}
-#sndBtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #otherBtn{display:block;position:relative;margin-top:6px;padding:6px 10px;border-radius:7px;background:var(--key);color:var(--ivory);font:500 13px/1.2 Heebo,sans-serif;white-space:nowrap}
 #otherBtn::after{content:"";position:absolute;inset:-6px -8px -10px}
 #otherBtn[hidden]{display:none}
@@ -407,7 +404,7 @@ body.ingame .sbar{background:var(--bg)}
 </style>
   <div class="dock"><div class="din">
     <div class="coderow">
-      <div class="cl"><span id="miniLock"></span><span>הקוד<button id="sndBtn" data-act="sound"></button><small id="codeSub">3 ספרות שונות</small><button id="otherBtn" data-act="other" hidden>חידה אחרת</button></span></div>
+      <div class="cl"><span id="miniLock"></span><span>הקוד<small id="codeSub">3 ספרות שונות</small><button id="otherBtn" data-act="other" hidden>חידה אחרת</button></span></div>
       <div class="slots" id="slots" dir="ltr"></div>
     </div>
     <div class="keys" id="keys" dir="ltr"></div>
@@ -1222,7 +1219,7 @@ function sfx(name,k){
  if(AC.state==='running')return go();
  const at=Date.now();AC.resume().then(()=>{if(!save.mute&&Date.now()-at<200)go()}).catch(()=>{}); // too late to match the touch: skip it
 }
-function renderSound(){document.querySelectorAll('[data-act=sound]').forEach(b=>{b.innerHTML=save.mute?SND_OFF:SND_ON;b.setAttribute('aria-label',save.mute?'הפעלת צלילים':'השתקת צלילים')})}
+function renderSound(){const b=$('sndBtn');b.innerHTML=save.mute?SND_OFF:SND_ON;b.setAttribute('aria-label',save.mute?'הפעלת צלילים':'השתקת צלילים')}
 function toggleSound(){
  save.mute=save.mute?0:1;store();renderSound();
  if(!save.mute)wakeSound();

@@ -62,18 +62,23 @@ def run(browser):
     pg.wait_for_timeout(1000)
     ok('a wrong code makes the mistake sound once', played(pg) == ['tick', 'key', 'key', 'key', 'miss'])
 
+    ok('the mute button is on the home screen only', pg.evaluate("document.querySelectorAll('[data-act=sound]').length") == 1 and not pg.is_visible('#sndBtn'))
+    pg.click('#game [data-act=home]'); pg.wait_for_timeout(300)
     pg.click('#sndBtn'); pg.wait_for_timeout(200)
     ok('the button mutes', saved(pg)['mute'] == 1 and pg.evaluate('__ac[0].master.gain.value') == 0
        and pg.get_attribute('#sndBtn', 'aria-label') == 'הפעלת צלילים')
+    pg.click('[data-lv="1"]'); pg.wait_for_timeout(500)
     key(pg, ans[0]); pg.wait_for_timeout(200)
     ok('nothing plays while muted', played(pg) == [])
     pg.reload(); pg.wait_for_timeout(500)
-    ok('mute survives a reload, on both screens', pg.evaluate("[...document.querySelectorAll('[data-act=sound]')].map(b=>b.getAttribute('aria-label')).join()") == 'הפעלת צלילים,הפעלת צלילים')
+    ok('mute survives a reload', pg.get_attribute('#sndBtn', 'aria-label') == 'הפעלת צלילים')
     pg.click('[data-lv="1"]'); pg.wait_for_timeout(500)
     ok('muted: no audio is created at all', pg.evaluate('__ac.length===0'))
+    pg.click('#game [data-act=home]'); pg.wait_for_timeout(300)
     pg.click('#sndBtn'); pg.wait_for_timeout(300)
     ok('turning it back on plays a key sound', played(pg) == ['key'] and not saved(pg)['mute'])
 
+    pg.click('[data-lv="1"]'); pg.wait_for_timeout(500)
     pg.click('[data-act=clear]'); played(pg)
     for d in ans: key(pg, d)
     pg.wait_for_timeout(2200)
@@ -98,12 +103,9 @@ def run(browser):
     ok('no script errors (daily sound)', not errs, errs)
     c.close()
 
-    # the extra button must fit the top bars, on the narrowest phones too
+    # the extra button must fit the home bar, on the narrowest phones too
     for w in (320, 360, 390):
         c, pg, errs = page(browser, w, nick='שם ארוך מאוד לבדיקה', w={'coins': 12345, 'own': []})
         fits = "sel=>{const r=[...document.querySelectorAll(sel)].filter(e=>e.offsetWidth).map(e=>e.getBoundingClientRect());return r.every(x=>x.left>=0&&x.right<=innerWidth)&&r.every((a,i)=>r.every((b,j)=>i>=j||a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1))}"
         ok(f'home bar fits at {w}', pg.evaluate(fits, '.htop button,.htop .tot'))
-        for lv, name in [(1, 'level'), (40, '4 digits'), (0, 'random')]:
-            pg.evaluate(f'startLevel({lv})'); pg.wait_for_timeout(300)
-            ok(f'game screen fits at {w} ({name})', pg.evaluate(fits, '#sndBtn,#otherBtn,#slots,#gLv'))
         c.close()
