@@ -775,12 +775,14 @@ function grade(d){
  }
  return {r1,r2,r3,score:r1+4*r2+20*r3};
 }
-// Puzzle source for each level slot, sorted easiest to hardest by grade() within each tier.
+// Puzzle source for each level slot, sorted easiest to hardest by grade() within each tier. Hard and Expert
+// (both 4 digits) are sorted as one run of 20, so Expert starts where Hard ends.
 // tests/engine.js checks this still matches grade(); recompute it if the generator changes.
-// Two hand-placed slots: level 1 opens with puzzle 9 (mostly "no correct digits" clues, the gentlest
+// Three hand-placed slots: level 1 opens with puzzle 9 (mostly "no correct digits" clues, the gentlest
 // for a person), and the classic riddle (puzzle 1) takes its place at level 5. Players found it hard to start with.
-const PINNED={1:9,5:1};
-const ORDER=[[9,3,7,8,1,5,6,2,4,10],[18,11,13,16,12,15,14,17,19,20],[24,23,22,25,27,21,30,26,28,29],[31,34,35,37,38,36,33,32,39,40]];
+// Level 40 is puzzle 26, the only one where three clues must be combined at once; grade() rates it too low.
+const PINNED={1:9,5:1,40:26};
+const ORDER=[[9,3,7,8,1,5,6,2,4,10],[18,11,13,16,12,15,14,17,19,20],[24,23,22,25,27,21,31,34,35,37],[38,36,30,33,32,39,40,28,29,26]];
 // level numbers run through the tiers in order: tier ti holds levels TSTART[ti]+1 .. TSTART[ti]+ORDER[ti].length
 const TSTART=ORDER.reduce((a,row,i)=>(a.push(i?a[i-1]+ORDER[i-1].length:0),a),[]);
 const TOTAL=TSTART[TSTART.length-1]+ORDER[ORDER.length-1].length;
@@ -796,8 +798,8 @@ const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 
 const OPENI='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path class="shk2" d="M8 11V6.5a4 4 0 0 1 7.7-1.6"/></svg>';
 const LOCKI='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 // major.minor.patch: bump with CACHE in sw.js on every release (a test checks they match).
-// 1.0.0 launch · 1.1.0 colored clues, iPhone top bar, daily spinner · 1.2.0 levels by difficulty, version number · 1.3.0 one permanent hint that rules out a digit · 1.4.0 players: profile, stats, recovery code · 1.4.1 profile button in the top bar · 1.5.0 tutorial · 2.0.0 redesign: brass lock on green enamel · 2.1.0 moon/sun toggle, quieter home, bug reports · 2.1.1 profile buttons fill the row in the installed app · 2.1.2 pasted recovery codes keep their last character · 2.1.3 sheets scroll on small screens, back returns home, Escape closes sheets, taken names caught early · 2.1.4 short help that explains the stars · 2.2.0 share a picture of the daily result, with a streak of days · 2.2.1 share button only after solving today · 2.3.0 a clear next-level button on the win screen · 2.4.0 a map of vaults that open with stars · 2.4.1 a gentler first level; the classic riddle moves to level 5 · 2.5.0 themes · 2.6.0 coins: earned by playing, spent on themes · 2.6.1 calmer home and win screens, random challenges at the player's level · 2.6.2 an unfinished random challenge waits for the player, or can be swapped for another · 2.6.3 back on Android closes the open window instead of leaving the game
-const VERSION='2.6.3';
+// 1.0.0 launch · 1.1.0 colored clues, iPhone top bar, daily spinner · 1.2.0 levels by difficulty, version number · 1.3.0 one permanent hint that rules out a digit · 1.4.0 players: profile, stats, recovery code · 1.4.1 profile button in the top bar · 1.5.0 tutorial · 2.0.0 redesign: brass lock on green enamel · 2.1.0 moon/sun toggle, quieter home, bug reports · 2.1.1 profile buttons fill the row in the installed app · 2.1.2 pasted recovery codes keep their last character · 2.1.3 sheets scroll on small screens, back returns home, Escape closes sheets, taken names caught early · 2.1.4 short help that explains the stars · 2.2.0 share a picture of the daily result, with a streak of days · 2.2.1 share button only after solving today · 2.3.0 a clear next-level button on the win screen · 2.4.0 a map of vaults that open with stars · 2.4.1 a gentler first level; the classic riddle moves to level 5 · 2.5.0 themes · 2.6.0 coins: earned by playing, spent on themes · 2.6.1 calmer home and win screens, random challenges at the player's level · 2.6.2 an unfinished random challenge waits for the player, or can be swapped for another · 2.6.3 back on Android closes the open window instead of leaving the game · 2.6.4 levels 21-40 get harder step by step
+const VERSION='2.6.4';
 const KEY='lockpuzzle.v1';
 let save={done:{},cur:1,prog:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s.done==='object')save=Object.assign(save,s,{prog:s.prog||{}})}catch(e){}
@@ -819,7 +821,8 @@ function applyTheme(){
  if(b){b.innerHTML=save.theme==='dark'?SUN:MOON;b.setAttribute('aria-label',save.theme==='dark'?'מעבר למצב בהיר':'מעבר למצב כהה')}
 }
 applyTheme();
-if((save.lvv||1)<2){ // levels were reordered by difficulty: move each level's stars to its puzzle's new number
+const lvv0=save.lvv||1; // the level order this save was made with
+if(lvv0<2){ // levels were reordered by difficulty: move each level's stars to its puzzle's new number
  const map={};ORDER.forEach((row,t)=>row.forEach((src,i)=>map[src]=t*10+i+1));
  const mv=o=>{const r={};for(const k in o){if(/^\d+$/.test(k)&&map[k])r[map[k]]=o[k];else r[k]=o[k]}return r};
  save.done=mv(save.done||{});save.prog=mv(save.prog||{});save.lvv=2;store();
@@ -842,10 +845,16 @@ function markVaults(){
  if(fresh.length){save.vopen=now;store()}
  return fresh;
 }
-if((save.lvv||1)<3){ // levels opened one after another before vaults: keep every tier a player could already reach
+if(lvv0===2||lvv0===3){ // 21-40 were reordered in 2.6.4: an unfinished puzzle moves to its new number.
+ // Stars and coins stay with the level number (the server keys them by it too), so nothing is lost or paid twice.
+ const was=[24,23,22,25,27,21,30,26,28,29,31,34,35,37,38,36,33,32,39,40],now=ORDER[2].concat(ORDER[3]),prog={};
+ for(const k in save.prog)prog[k>=21&&k<=40?21+now.indexOf(was[k-21]):k]=save.prog[k];
+ save.prog=prog;save.lvv=4;store();
+}
+if(lvv0<3){ // levels opened one after another before vaults: keep every tier a player could already reach
  const keep=[0];
  for(let t=1;t<TIERS.length;t++)if(save.done[TSTART[t]]||tierIds(t).some(i=>save.done[i]))keep.push(t);
- save.vopen=[...new Set([...(save.vopen||[]),...keep,...TIERS.map((_,t)=>t).filter(vaultOpen)])];save.lvv=3;store();
+ save.vopen=[...new Set([...(save.vopen||[]),...keep,...TIERS.map((_,t)=>t).filter(vaultOpen)])];save.lvv=4;store();
 }
 
 // the padlock of the theme in use; the shackle (.shk) lifts when the sheet adds .open; .wd hold the code digits
@@ -1343,7 +1352,7 @@ const RESET_WORD='איפוס';
 const resetOk=()=>$('resetIn').value.trim()===RESET_WORD;
 function doReset(){
  if(!resetOk())return;
- save={done:{},cur:1,seenHelp:1,prog:{},lvv:3,vopen:[0],pid:save.pid,nick:save.nick,daily:save.daily,code:save.code,reg:save.reg,tut:save.tut,tutX:save.tutX,theme:save.theme,skin:save.skin,w:save.w,rq:save.rq,tw:save.tw,prize:save.prize,pendingReset:1};store();syncProgress(true);
+ save={done:{},cur:1,seenHelp:1,prog:{},lvv:4,vopen:[0],pid:save.pid,nick:save.nick,daily:save.daily,code:save.code,reg:save.reg,tut:save.tut,tutX:save.tutX,theme:save.theme,skin:save.skin,w:save.w,rq:save.rq,tw:save.tw,prize:save.prize,pendingReset:1};store();syncProgress(true);
  $('resetS').classList.add('off');$('resetIn').blur();renderHome();toast('ההתקדמות אופסה');
 }
 document.addEventListener('input',e=>{if(e.target.id==='resetIn')$('resetGo').disabled=!resetOk()});

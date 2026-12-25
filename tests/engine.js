@@ -28,25 +28,29 @@ ok('the classic puzzle (042) is level 5', levelData(5).s.join('') === '042');
 const zeroClues = d => d.clues.filter(k => k.b + k.c === 0).length;
 ok('level 1 is a gentle opener (mostly "no correct digits" clues)', zeroClues(levelData(1)) >= 4, zeroClues(levelData(1)));
 
-// Levels are ordered easiest to hardest inside each tier (the hand-placed slots in PINNED aside)
+// Levels are ordered easiest to hardest (the hand-placed slots in PINNED aside). Hard and Expert are
+// both 4-digit tiers and are ordered as one run, so there is no dip between them.
+const RUNS = [[1, 10], [11, 20], [21, 40]];
+const runOf = lv => RUNS.findIndex(([a, b]) => lv >= a && lv <= b);
 const scores = [];
 for (let lv = 1; lv <= 40; lv++) scores.push(PINNED[lv] ? null : grade(levelData(lv)).score);
 let rising = true;
-for (let t = 0; t < 4; t++) { let prev = -1; for (let i = 0; i < 10; i++) { const v = scores[t * 10 + i]; if (v === null) continue; if (v < prev) rising = false; prev = v; } }
-ok('difficulty rises within each tier', rising, scores.join(','));
+for (const [a, b] of RUNS) { let prev = -1; for (let lv = a; lv <= b; lv++) { const v = scores[lv - 1]; if (v === null) continue; if (v < prev) rising = false; prev = v; } }
+ok('difficulty rises within Easy, within Medium, and all the way from 21 to 40', rising, scores.join(','));
 const expected = [];
-for (let t = 0; t < 4; t++) {
-  const ids = [...Array(10)].map((_, i) => t * 10 + i + 1);
-  const pinned = Object.entries(PINNED).filter(([lv]) => Math.floor((lv - 1) / 10) === t);
+RUNS.forEach(([a, b], ri) => {
+  const ids = [...Array(b - a + 1)].map((_, i) => a + i);
+  const pinned = Object.entries(PINNED).filter(([lv]) => runOf(+lv) === ri);
   const g = ids.filter(src => !pinned.some(([, s]) => s === src)).map(src => ({ src, s: grade(rawLevel(src)).score }));
-  g.sort((a, b) => a.s - b.s || a.src - b.src);
+  g.sort((x, y) => x.s - y.s || x.src - y.src);
   const row = g.map(x => x.src);
-  for (const [lv, src] of pinned.sort((a, b) => a[0] - b[0])) row.splice((lv - 1) % 10, 0, src);
-  expected.push(row);
-}
+  for (const [lv, src] of pinned.sort((x, y) => x[0] - y[0])) row.splice(lv - a, 0, src);
+  for (let i = 0; i < row.length; i += 10) expected.push(row.slice(i, i + 10));
+});
 ok('ORDER matches the grader (recompute ORDER if this fails)', JSON.stringify(expected) === JSON.stringify(ORDER), JSON.stringify(expected));
+ok('Expert levels never give away a "no correct digits" clue', [...Array(10)].every((_, i) => zeroClues(levelData(31 + i)) === 0));
 const flat = ORDER.flat();
-ok('every puzzle appears exactly once', new Set(flat).size === 40 && flat.every((s, i) => Math.floor((s - 1) / 10) === Math.floor(i / 10)));
+ok('every puzzle appears exactly once', new Set(flat).size === 40 && flat.every((s, i) => runOf(s) === runOf(i + 1)));
 
 // Random challenges
 bad = 0; let slow = 0;

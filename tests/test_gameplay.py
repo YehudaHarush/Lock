@@ -1,4 +1,6 @@
 """Regular levels: input, marks, hints, stars, unlocking, saving, reset."""
+import json
+
 from common import BASE, answers, key, ok, saved, slots, new_context, API
 
 
@@ -187,9 +189,19 @@ def run(browser):
     pg.evaluate("localStorage.setItem('lockpuzzle.v1',JSON.stringify({done:{'1':3,'11':2,'18':1},cur:1,seenHelp:1,prog:{},pid:'"+pid+"'}))")
     pg.reload(); pg.wait_for_timeout(400)
     d = saved(pg)['done']
-    ok('old stars moved to the new level numbers', d == {'5': 3, '12': 2, '11': 1} and saved(pg).get('lvv') == 3, d)
+    ok('old stars moved to the new level numbers', d == {'5': 3, '12': 2, '11': 1} and saved(pg).get('lvv') == 4, d)
     pg.reload(); pg.wait_for_timeout(300)
     ok('stars are moved only once', saved(pg)['done'] == {'5': 3, '12': 2, '11': 1}, saved(pg)['done'])
+
+    # 2.6.4 reordered 21-40: stars stay with the level number, an unfinished puzzle follows its puzzle (old 29 is now 38)
+    wip = {'entry': [6, None, None, None], 'marks': {'1': 1}, 'hints': [], 'burned': [9], 'wrong': 1, 'el': 5000}
+    old = {'done': {str(i): 3 for i in range(1, 29)}, 'cur': 1, 'seenHelp': 1, 'tut': 1, 'lvv': 3, 'vopen': [0, 1, 2, 3], 'prog': {'29': wip, '26': wip, '7': wip}}
+    pg.evaluate("s=>localStorage.setItem('lockpuzzle.v1',s)", json.dumps(old))
+    for step in ('after the update', 'after another reload'):
+        pg.reload(); pg.wait_for_timeout(300)
+        s = saved(pg)
+        ok('21-40 reorder keeps every star on its level, ' + step, s['done'] == old['done'] and s['lvv'] == 4, s['done'])
+        ok('21-40 reorder moves unfinished puzzles with their puzzle, ' + step, s['prog'] == {'38': wip, '26': wip, '7': wip}, s['prog'])
 
     ok('no script errors (gameplay)', not errs, errs)
     ctx.close()
