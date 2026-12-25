@@ -148,7 +148,7 @@ body.ingame .sbar{background:var(--bg)}
 <section id="home" class="scr">
   <div class="hero">
     <div class="hin">
-      <div class="htop"><div class="hl"><button class="pfb" id="pfBtn" data-act="profile"><span class="pfa" id="pfAv" aria-hidden="true"></span><span id="pfName">פרופיל</span></button><button class="thb" id="themeBtn" data-act="theme"></button></div><div class="hr"><div class="tot" aria-label="כוכבים"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg><span id="totStars" dir="ltr">0 / 120</span></div><button class="tot cnb" id="coinBtn" hidden data-act="shop" aria-label="מטבעות, לחנות ערכות הנושא"><span id="totCoins" dir="ltr">0</span></button></div></div>
+      <div class="htop"><div class="hl"><button class="pfb" id="pfBtn" data-act="profile"><span class="pfa" id="pfAv" aria-hidden="true"></span><span id="pfName">פרופיל</span></button><button class="thb" id="themeBtn" data-act="theme"></button><button class="thb" data-act="sound"></button></div><div class="hr"><div class="tot" aria-label="כוכבים"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg><span id="totStars" dir="ltr">0 / 120</span></div><button class="tot cnb" id="coinBtn" hidden data-act="shop" aria-label="מטבעות, לחנות ערכות הנושא"><span id="totCoins" dir="ltr">0</span></button></div></div>
       <h1>פתח את המנעול</h1>
       <p>חידות היגיון של קוד ורמזים. 40 שלבים, מקל ועד מומחה.</p>
       <div class="dial" id="heroLock" aria-hidden="true"></div>
@@ -373,6 +373,9 @@ body.ingame .sbar{background:var(--bg)}
 .cl{display:flex;align-items:center;gap:10px;font:var(--hw) 21px/1.15 var(--head)}
 .cl small{display:block;font:400 13px/1.4 Heebo,sans-serif;color:color-mix(in srgb,var(--ivory) 72%,transparent)}
 #miniLock{display:none}
+#sndBtn{position:relative;display:inline-grid;place-items:center;width:26px;height:24px;margin-inline-start:6px;vertical-align:middle;color:var(--brass)}
+#sndBtn::after{content:"";position:absolute;inset:-14px -10px -4px}
+#sndBtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #otherBtn{display:block;position:relative;margin-top:6px;padding:6px 10px;border-radius:7px;background:var(--key);color:var(--ivory);font:500 13px/1.2 Heebo,sans-serif;white-space:nowrap}
 #otherBtn::after{content:"";position:absolute;inset:-6px -8px -10px}
 #otherBtn[hidden]{display:none}
@@ -404,7 +407,7 @@ body.ingame .sbar{background:var(--bg)}
 </style>
   <div class="dock"><div class="din">
     <div class="coderow">
-      <div class="cl"><span id="miniLock"></span><span>הקוד<small id="codeSub">3 ספרות שונות</small><button id="otherBtn" data-act="other" hidden>חידה אחרת</button></span></div>
+      <div class="cl"><span id="miniLock"></span><span>הקוד<button id="sndBtn" data-act="sound"></button><small id="codeSub">3 ספרות שונות</small><button id="otherBtn" data-act="other" hidden>חידה אחרת</button></span></div>
       <div class="slots" id="slots" dir="ltr"></div>
     </div>
     <div class="keys" id="keys" dir="ltr"></div>
@@ -798,8 +801,8 @@ const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 
 const OPENI='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path class="shk2" d="M8 11V6.5a4 4 0 0 1 7.7-1.6"/></svg>';
 const LOCKI='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 // major.minor.patch: bump with CACHE in sw.js on every release (a test checks they match).
-// 1.0.0 launch · 1.1.0 colored clues, iPhone top bar, daily spinner · 1.2.0 levels by difficulty, version number · 1.3.0 one permanent hint that rules out a digit · 1.4.0 players: profile, stats, recovery code · 1.4.1 profile button in the top bar · 1.5.0 tutorial · 2.0.0 redesign: brass lock on green enamel · 2.1.0 moon/sun toggle, quieter home, bug reports · 2.1.1 profile buttons fill the row in the installed app · 2.1.2 pasted recovery codes keep their last character · 2.1.3 sheets scroll on small screens, back returns home, Escape closes sheets, taken names caught early · 2.1.4 short help that explains the stars · 2.2.0 share a picture of the daily result, with a streak of days · 2.2.1 share button only after solving today · 2.3.0 a clear next-level button on the win screen · 2.4.0 a map of vaults that open with stars · 2.4.1 a gentler first level; the classic riddle moves to level 5 · 2.5.0 themes · 2.6.0 coins: earned by playing, spent on themes · 2.6.1 calmer home and win screens, random challenges at the player's level · 2.6.2 an unfinished random challenge waits for the player, or can be swapped for another · 2.6.3 back on Android closes the open window instead of leaving the game · 2.6.4 levels 21-40 get harder step by step
-const VERSION='2.6.4';
+// 1.0.0 launch · 1.1.0 colored clues, iPhone top bar, daily spinner · 1.2.0 levels by difficulty, version number · 1.3.0 one permanent hint that rules out a digit · 1.4.0 players: profile, stats, recovery code · 1.4.1 profile button in the top bar · 1.5.0 tutorial · 2.0.0 redesign: brass lock on green enamel · 2.1.0 moon/sun toggle, quieter home, bug reports · 2.1.1 profile buttons fill the row in the installed app · 2.1.2 pasted recovery codes keep their last character · 2.1.3 sheets scroll on small screens, back returns home, Escape closes sheets, taken names caught early · 2.1.4 short help that explains the stars · 2.2.0 share a picture of the daily result, with a streak of days · 2.2.1 share button only after solving today · 2.3.0 a clear next-level button on the win screen · 2.4.0 a map of vaults that open with stars · 2.4.1 a gentler first level; the classic riddle moves to level 5 · 2.5.0 themes · 2.6.0 coins: earned by playing, spent on themes · 2.6.1 calmer home and win screens, random challenges at the player's level · 2.6.2 an unfinished random challenge waits for the player, or can be swapped for another · 2.6.3 back on Android closes the open window instead of leaving the game · 2.6.4 levels 21-40 get harder step by step · 2.7.0 sounds, with a mute button
+const VERSION='2.7.0';
 const KEY='lockpuzzle.v1';
 let save={done:{},cur:1,prog:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s.done==='object')save=Object.assign(save,s,{prog:s.prog||{}})}catch(e){}
@@ -1158,10 +1161,10 @@ function press(d){
  if(G.solved||G.busy||G.lock)return;
  if(G.burned.includes(d)){toast(`הספרה ${d} נפסלה ברמז`);return}
  if(G.hints.includes(G.active)){const f=nextFree(0);if(f<0)return;G.active=f}
- if(G.tut&&d!==G.s[G.active]){toast('לא הספרה הזאת. בדקו שוב את הרמז');buzz(30);return}
+ if(G.tut&&d!==G.s[G.active]){toast('לא הספרה הזאת. בדקו שוב את הרמז');buzz(30);sfx('miss');return}
  const dup=G.entry.indexOf(d);
  if(dup>=0&&dup!==G.active){if(G.hints.includes(dup)){toast('הספרה הזו כבר חשופה');return}G.entry[dup]=null}
- G.entry[G.active]=d;
+ G.entry[G.active]=d;sfx('key');
  const at=G.active;
  const f=nextFree(G.active+1);
  if(f>=0)G.active=f;
@@ -1172,12 +1175,63 @@ function press(d){
 
 function del(){
  if(G.solved||G.busy||G.lock)return;
+ sfx('tick');
  const i=G.active;
  if(G.entry[i]!==null&&!G.hints.includes(i)){G.entry[i]=null}
  else{for(let k=1;k<G.n;k++){const j=(i-k+G.n)%G.n;if(G.entry[j]!==null&&!G.hints.includes(j)){G.entry[j]=null;G.active=j;break}}}
  paint();
 }
-function clearAll(){if(G.solved||G.busy||G.lock)return;G.entry=G.entry.map((v,i)=>G.hints.includes(i)?v:null);G.active=Math.max(0,nextFree(0));paint()}
+function clearAll(){if(G.solved||G.busy||G.lock)return;sfx('tick');G.entry=G.entry.map((v,i)=>G.hints.includes(i)?v:null);G.active=Math.max(0,nextFree(0));paint()}
+
+// ---- sounds: made in the browser with Web Audio, so there are no files to download ----
+// save.mute = the player turned them off. "ambient" keeps the player's own music playing and obeys the iPhone's silent switch.
+const SPK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/>';
+const SND_ON=SPK+'<path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.5a7.8 7.8 0 0 1 0 11"/></svg>',SND_OFF=SPK+'<path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>';
+let AC=null,acOut=null;
+// browsers allow sound only after a touch, and phones pause it after a call: every touch makes sure it is ready
+function wakeSound(){
+ if(save.mute)return;
+ try{
+  if(!AC){
+   if(navigator.audioSession)navigator.audioSession.type='ambient';
+   AC=new (window.AudioContext||window.webkitAudioContext)();
+   acOut=AC.createGain();acOut.connect(AC.destination);
+  }
+  if(AC.state!=='running')AC.resume().catch(()=>{});
+ }catch(e){}
+}
+// one sound = a few short parts: a tone (with an optional slide to f2) or a burst of filtered noise
+function playParts(ac,out,name,k){
+ const t0=ac.currentTime+.005;
+ const env=(at,vol,len)=>{const g=ac.createGain();g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol,at+.003);g.gain.exponentialRampToValueAtTime(.0001,at+len);g.connect(out);return g};
+ const tone=(at,f,vol,len,type,f2)=>{const o=ac.createOscillator();o.type=type||'sine';o.frequency.setValueAtTime(f,t0+at);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t0+at+len);o.connect(env(t0+at,vol,len));o.start(t0+at);o.stop(t0+at+len)};
+ const noise=(at,f,vol,len)=>{
+  const n=Math.ceil(ac.sampleRate*len),b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+  const s=ac.createBufferSource(),q=ac.createBiquadFilter();s.buffer=b;q.type='bandpass';q.frequency.value=f;q.Q.value=1.2;s.connect(q);q.connect(env(t0+at,vol,len));s.start(t0+at);
+ };
+ if(name==='key'){noise(0,2600,.4,.03);tone(0,620,.16,.05,'triangle',420)}
+ else if(name==='tick'){noise(0,3400,.2,.02);tone(0,900,.05,.03,'triangle')}
+ else if(name==='miss'){[0,.13].forEach(a=>{noise(a,700,.4,.07);tone(a,300-a*500,.32,.13,'triangle',170)})}
+ else if(name==='open'){noise(0,1800,.5,.04);tone(0,420,.25,.07,'triangle',260);noise(.11,1100,.6,.07);tone(.11,300,.3,.12,'triangle',180);[523.25,659.25,783.99,1046.5].forEach((f,i)=>{tone(.2+i*.085,f,.2,.6);tone(.2+i*.085,f*2,.05,.3)})}
+ else if(name==='star'){const f=[1174.66,1318.51,1760][k||0];tone(0,f,.16,.4);tone(0,f*2,.05,.2)}
+}
+function sfx(name,k){
+ if(save.mute)return;
+ wakeSound();if(!AC)return;
+ const go=()=>{try{playParts(AC,acOut,name,k)}catch(e){}};
+ if(AC.state==='running')return go();
+ const at=Date.now();AC.resume().then(()=>{if(!save.mute&&Date.now()-at<200)go()}).catch(()=>{}); // too late to match the touch: skip it
+}
+function renderSound(){document.querySelectorAll('[data-act=sound]').forEach(b=>{b.innerHTML=save.mute?SND_OFF:SND_ON;b.setAttribute('aria-label',save.mute?'הפעלת צלילים':'השתקת צלילים')})}
+function toggleSound(){
+ save.mute=save.mute?0:1;store();renderSound();
+ if(!save.mute)wakeSound();
+ if(acOut)acOut.gain.value=save.mute?0:1; // also cuts a sound that is still playing
+ sfx('key');toast(save.mute?'הצלילים כבויים':'הצלילים פועלים');
+}
+renderSound();
+['pointerup','keydown'].forEach(t=>document.addEventListener(t,wakeSound,true));
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&AC)AC.suspend().catch(()=>{})});
 
 function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 let tt;
@@ -1187,12 +1241,12 @@ function toast(m){const t=$('toast');t.textContent=m;t.classList.toggle('low',!$
 function check(){
  if(!G||G.solved||G.busy||G.lock||G.entry.some(v=>v===null))return;
  if(G.daily)return checkDaily();
- if(G.tut){G.solved=true;buzz([20,60,30]);paint();$('slots').classList.add('ok');return}
+ if(G.tut){G.solved=true;buzz([20,60,30]);sfx('open');paint();$('slots').classList.add('ok');return}
  if(G.entry.every((v,i)=>v===G.s[i]))return win();
  G.wrong++;miss();
 }
 function miss(){
- buzz([40,40,40]);
+ buzz([40,40,40]);sfx('miss');
  const sl=$('slots');sl.classList.remove('bad');void sl.offsetWidth;sl.classList.add('bad');
  toast(G.wrong===1?'לא נפתח. נסו שוב':`לא נפתח (${G.wrong} ניסיונות שגויים)`);
  const g=G;g.lock=true;
@@ -1220,7 +1274,7 @@ function hint(){
  burn(pool[Math.floor(Math.random()*pool.length)]);
 }
 function win(res){
- G.solved=true;G.el=res?res.elapsed_ms:Date.now()-G.t0;buzz([20,60,30]);
+ G.solved=true;G.el=res?res.elapsed_ms:Date.now()-G.t0;buzz([20,60,30]);sfx('open');
  paint();$('slots').classList.add('ok');$('gClock').textContent=fmt(G.el);
  let st=3-used()-(G.wrong>=4?2:G.wrong>=2?1:0);st=Math.max(1,st);
  const bal0=balance();$('winCoins').hidden=true;
@@ -1267,7 +1321,7 @@ function win(res){
   if(pct!==null){const b=wv.querySelector('.bar i');if(b)b.style.width=pct+'%'}
   $('win').classList.remove('off');
   requestAnimationFrame(()=>$('winLock').classList.add('open'));
-  [...$('winStars').children].forEach((el,k)=>{if(k<st)setTimeout(()=>el.classList.add('on'),550+k*180)});
+  [...$('winStars').children].forEach((el,k)=>{if(k<st)setTimeout(()=>{el.classList.add('on');if(!$('win').classList.contains('off'))sfx('star',k)},550+k*180)});
  },650);
 }
 
@@ -1352,7 +1406,7 @@ const RESET_WORD='איפוס';
 const resetOk=()=>$('resetIn').value.trim()===RESET_WORD;
 function doReset(){
  if(!resetOk())return;
- save={done:{},cur:1,seenHelp:1,prog:{},lvv:4,vopen:[0],pid:save.pid,nick:save.nick,daily:save.daily,code:save.code,reg:save.reg,tut:save.tut,tutX:save.tutX,theme:save.theme,skin:save.skin,w:save.w,rq:save.rq,tw:save.tw,prize:save.prize,pendingReset:1};store();syncProgress(true);
+ save={done:{},cur:1,seenHelp:1,prog:{},lvv:4,vopen:[0],mute:save.mute,pid:save.pid,nick:save.nick,daily:save.daily,code:save.code,reg:save.reg,tut:save.tut,tutX:save.tutX,theme:save.theme,skin:save.skin,w:save.w,rq:save.rq,tw:save.tw,prize:save.prize,pendingReset:1};store();syncProgress(true);
  $('resetS').classList.add('off');$('resetIn').blur();renderHome();toast('ההתקדמות אופסה');
 }
 document.addEventListener('input',e=>{if(e.target.id==='resetIn')$('resetGo').disabled=!resetOk()});
@@ -1378,6 +1432,7 @@ document.addEventListener('click',e=>{
  if(a==='profile')return openProfile();
  if(a==='share'){shareNow();return}
  if(a==='theme'){save.theme=save.theme==='dark'?'light':'dark';store();applyTheme();return}
+ if(a==='sound')return toggleSound();
  if(a==='shop')return openShop();
  if(a==='skin')return useSkin(b.dataset.id);
  if(a==='buy')return buySkin(b.dataset.id);
@@ -1407,7 +1462,7 @@ document.addEventListener('click',e=>{
   if(save.prog)delete save.prog[0];clearTimeout(chkT);return startLevel(0);
  }
  if(a==='slot'){const i=+b.dataset.i;if(G.solved||G.hints.includes(i))return;G.active=i;return paint()}
- if(a==='mark'){const d=b.dataset.d;if(G.burned.includes(+d)){toast(`הספרה ${d} נפסלה ברמז`);return}G.marks[d]=((G.marks[d]||0)+1)%3;buzz(8);return paint()}
+ if(a==='mark'){const d=b.dataset.d;if(G.burned.includes(+d)){toast(`הספרה ${d} נפסלה ברמז`);return}G.marks[d]=((G.marks[d]||0)+1)%3;buzz(8);sfx('tick');return paint()}
 });
 let lpT,lpFired=false;
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.k'))e.preventDefault()});
@@ -1426,7 +1481,7 @@ document.addEventListener('keydown',e=>{
  else if(e.key==='ArrowRight'){G.active=Math.max(0,G.active-1);paint()}
 });
 // long-press a keypad digit to cycle its mark
-document.addEventListener('pointerdown',e=>{const k=e.target.closest('[data-act=key]');if(!k||!G)return;lpFired=false;clearTimeout(lpT);lpT=setTimeout(()=>{lpFired=true;const d=k.dataset.d;if(G.burned.includes(+d))return;G.marks[d]=((G.marks[d]||0)+1)%3;buzz(12);paint()},450)});
+document.addEventListener('pointerdown',e=>{const k=e.target.closest('[data-act=key]');if(!k||!G)return;lpFired=false;clearTimeout(lpT);lpT=setTimeout(()=>{lpFired=true;const d=k.dataset.d;if(G.burned.includes(+d))return;G.marks[d]=((G.marks[d]||0)+1)%3;buzz(12);sfx('tick');paint()},450)});
 ['pointerup','pointercancel','pointerleave'].forEach(t=>document.addEventListener(t,()=>clearTimeout(lpT)));
 document.addEventListener('click',e=>{if(lpFired&&e.target.closest('[data-act=key]')){e.stopImmediatePropagation();lpFired=false}},true);
 
