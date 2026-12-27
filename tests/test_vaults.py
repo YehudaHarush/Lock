@@ -31,7 +31,7 @@ def run(browser):
     # an old save (levels opened one after another): finishing a tier kept the next one open, whatever the stars
     ctx, pg, errs = page(browser, {'done': {str(i): 1 for i in range(1, 11)}, 'cur': 1, 'seenHelp': 1, 'prog': {}, 'lvv': 2})
     s = saved(pg)
-    ok('old save: tier 2 stays open with 10 stars', 1 in s.get('vopen', []) and s.get('lvv') == 3, s.get('vopen'))
+    ok('old save: tier 2 stays open with 10 stars', 1 in s.get('vopen', []) and s.get('lvv') == 4, s.get('vopen'))
     ok('old save: level 11 playable', pg.evaluate("!!document.querySelector('[data-lv=\"11\"]')"))
     ok('old save: tier 3 is the next vault', pg.evaluate(VAULT) == ['', '', 'shut next', 'shut'], pg.evaluate(VAULT))
     ok('progress toward it is shown', 'עוד 25 ★ לפתיחה' in pg.text_content('.vault.next'), pg.text_content('.vault.next'))

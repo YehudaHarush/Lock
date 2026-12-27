@@ -12,7 +12,7 @@ The look is a brass combination lock on bottle-green enamel: you dial the code i
 
 ## Features
 
-- **40 levels** in four tiers: Easy and Medium (3-digit codes), then Hard and Expert (4-digit codes). Within each tier, levels get harder as you go. Level 1 is a gentle opener, and the classic riddle (042) is level 5.
+- **40 levels** in four tiers: Easy and Medium (3-digit codes), then Hard and Expert (4-digit codes). Within each tier, levels get harder as you go, and Expert picks up where Hard ends. Level 1 is a gentle opener, and the classic riddle (042) is level 5.
 - **Vaults**: the home screen is a map of the tiers. Each tier is a vault that opens once you have enough stars (Medium 15, Hard 35, Expert 60), with a bar showing how many more you need. A new tier is one row in `TIERS` (with its `need`) and one row in `ORDER`.
 - **Random challenge**: a new puzzle every time, from the hardest tier you have opened
 - **Daily puzzle**: everyone gets the same puzzle each day, with a shared leaderboard
@@ -44,7 +44,7 @@ Puzzles are generated in the browser, and every one has exactly one solution:
 3. Brute-force check every possible code (720 or 5,040), and stop when only one fits all the clues.
 4. On harder tiers, remove any clue the puzzle can still be solved without.
 
-To order levels within a tier, a grader solves each puzzle the way a person would: first what each clue rules out alone, then what pairs of clues rule out, and only then all clues together. Puzzles that need more of the later steps count as harder.
+To order levels within a tier (Hard and Expert are ordered together, as one run of 20), a grader solves each puzzle the way a person would: first what each clue rules out alone, then what pairs of clues rule out, and only then all clues together. Puzzles that need more of the later steps count as harder.
 
 A seeded random generator makes this deterministic, so a given level number always produces the same puzzle. Daily puzzles are generated ahead of time with secret random seeds and stored on the server, so they can't be reproduced from the public code.
 

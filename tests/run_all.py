@@ -18,6 +18,7 @@ import test_coins
 import test_daily
 import test_gameplay
 import test_players
+import test_sound
 import test_themes
 import test_tutorial
 import test_ui
@@ -48,7 +49,7 @@ def main():
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch()
-            for name, suite in [('Gameplay', test_gameplay), ('Daily puzzle', test_daily), ('App and layout', test_app), ('Players', test_players), ('Tutorial', test_tutorial), ('Theme, home and bug reports', test_ui), ('Vaults', test_vaults), ('Coins', test_coins), ('Themes', test_themes)]:
+            for name, suite in [('Gameplay', test_gameplay), ('Daily puzzle', test_daily), ('App and layout', test_app), ('Players', test_players), ('Tutorial', test_tutorial), ('Theme, home and bug reports', test_ui), ('Vaults', test_vaults), ('Coins', test_coins), ('Themes', test_themes), ('Sounds', test_sound)]:
                 print(f'\n=== {name} ===', flush=True)
                 try:
                     suite.run(browser)

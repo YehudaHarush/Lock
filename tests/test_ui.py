@@ -39,15 +39,15 @@ def run(browser):
     ok('no script errors (theme)', not errs, errs)
     c.close()
 
-    # install card: phones only, after 3 solved levels
+    # install card: phones only, after the first solved level
     c, pg, _ = page(browser, played)
     ok('no install card on a computer', pg.evaluate("document.getElementById('instCard').hidden"))
     c.close()
-    c, pg, _ = page(browser, dict(played, done={'1': 3}), user_agent=IPHONE)
-    ok('no install card before 3 levels', pg.evaluate("document.getElementById('instCard').hidden"))
+    c, pg, _ = page(browser, dict(played, done={}), user_agent=IPHONE)
+    ok('no install card before the first level is solved', pg.evaluate("document.getElementById('instCard').hidden"))
     c.close()
-    c, pg, _ = page(browser, played, user_agent=IPHONE)
-    ok('install card on a phone after 3 levels', not pg.evaluate("document.getElementById('instCard').hidden"))
+    c, pg, _ = page(browser, dict(played, done={'1': 3}), user_agent=IPHONE)
+    ok('install card on a phone after the first level', not pg.evaluate("document.getElementById('instCard').hidden"))
     pg.click('[data-act=instx]'); pg.reload(); pg.wait_for_timeout(400)
     ok('install card stays dismissed', pg.evaluate("document.getElementById('instCard').hidden"))
     pg.click('#pfBtn'); pg.wait_for_timeout(500)
