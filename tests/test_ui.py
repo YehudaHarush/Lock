@@ -181,7 +181,7 @@ def run_back(browser, played):
     pg.click('#shopS .pri'); pg.wait_for_timeout(500)
     ok('closing with the button leaves no extra history step', depth() == 0 and not is_open('shopS'), depth())
     # a sheet over a sheet
-    pg.click('#pfBtn'); pg.wait_for_timeout(600); pg.click('[data-act=restore]'); pg.wait_for_timeout(600)
+    pg.click('#pfBtn'); pg.wait_for_timeout(600); pg.click('#profS [data-act=restore]'); pg.wait_for_timeout(600)
     two = depth(); back()
     ok('back closes only the top sheet', two == 2 and not is_open('restS') and is_open('profS') and depth() == 1, (two, depth()))
     # one sheet replaced by another
