@@ -223,6 +223,20 @@ body.ingame .sbar{background:var(--bg)}
 .tic{width:48px;height:48px;border-radius:10px;background:var(--enamel);display:grid;place-items:center}
 .tic svg{width:26px;height:26px;fill:none;stroke:var(--brass);stroke-width:2;stroke-linecap:round}
 </style>
+  <div class="inst" id="bkCard" hidden>
+    <div class="ic2">
+      <span class="tic"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3"/></svg></span>
+      <div><b>שמרו את ההתקדמות</b><small>קוד אישי שמחזיר את הכוכבים והמטבעות</small></div>
+      <div style="display:flex;align-items:center;gap:4px"><button class="go" data-act="bkopen">לקוד</button><button class="x" data-act="bkx" aria-label="סגירה">×</button></div>
+    </div>
+  </div>
+  <div class="inst" id="haveCard" hidden>
+    <div class="ic2">
+      <span class="tic"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3"/></svg></span>
+      <div><b>כבר שיחקתם בדפדפן?</b><small>עם הקוד ממשיכים מאותו מקום</small></div>
+      <div style="display:flex;align-items:center;gap:4px"><button class="go" data-act="restore">יש לי קוד</button><button class="x" data-act="havex" aria-label="סגירה">×</button></div>
+    </div>
+  </div>
   <div class="inst" id="instCard" hidden>
     <div class="ic2">
       <img src="icon-192.png" alt="">
@@ -516,6 +530,7 @@ button[hidden]{display:none!important}
 .howto{text-align:start}
 .howto h2{text-align:center}
 .howto .lead{text-align:center;margin:0 0 18px}
+.linkbox.big{font:600 28px/1.2 var(--num);letter-spacing:.12em;padding:16px 12px}
 .steps{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:10px}
 .steps li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:start;background:var(--plate);box-shadow:inset 0 0 0 1px var(--line);border-radius:10px;padding:14px;animation:rise .45s both}
 .steps li:nth-child(2){animation-delay:.08s}.steps li:nth-child(3){animation-delay:.16s}
@@ -529,6 +544,9 @@ button[hidden]{display:none!important}
 .mock .add{color:var(--link);font-weight:600}
 .linkbox{direction:ltr;text-align:center;background:var(--plate);border-radius:8px;padding:12px;font-size:14px;margin:0 0 12px;word-break:break-all;-webkit-user-select:text;user-select:text}
 </style>
+<div class="sheet off" id="bkS" data-act="closebk">
+  <div class="sc howto" id="bkBody"></div>
+</div>
 <div class="sheet off" id="instS" data-act="closeinst">
   <div class="sc howto" id="instBody"></div>
 </div>
@@ -798,8 +816,8 @@ const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 
 const OPENI='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path class="shk2" d="M8 11V6.5a4 4 0 0 1 7.7-1.6"/></svg>';
 const LOCKI='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 // major.minor.patch: bump with CACHE in sw.js on every release (a test checks they match).
-// 1.0.0 launch · 1.1.0 colored clues, iPhone top bar, daily spinner · 1.2.0 levels by difficulty, version number · 1.3.0 one permanent hint that rules out a digit · 1.4.0 players: profile, stats, recovery code · 1.4.1 profile button in the top bar · 1.5.0 tutorial · 2.0.0 redesign: brass lock on green enamel · 2.1.0 moon/sun toggle, quieter home, bug reports · 2.1.1 profile buttons fill the row in the installed app · 2.1.2 pasted recovery codes keep their last character · 2.1.3 sheets scroll on small screens, back returns home, Escape closes sheets, taken names caught early · 2.1.4 short help that explains the stars · 2.2.0 share a picture of the daily result, with a streak of days · 2.2.1 share button only after solving today · 2.3.0 a clear next-level button on the win screen · 2.4.0 a map of vaults that open with stars · 2.4.1 a gentler first level; the classic riddle moves to level 5 · 2.5.0 themes · 2.6.0 coins: earned by playing, spent on themes · 2.6.1 calmer home and win screens, random challenges at the player's level · 2.6.2 an unfinished random challenge waits for the player, or can be swapped for another · 2.6.3 back on Android closes the open window instead of leaving the game · 2.6.4 levels 21-40 get harder step by step · 2.7.0 sounds, with a mute button · 2.7.1 the install card shows after the first level
-const VERSION='2.7.1';
+// 1.0.0 launch · 1.1.0 colored clues, iPhone top bar, daily spinner · 1.2.0 levels by difficulty, version number · 1.3.0 one permanent hint that rules out a digit · 1.4.0 players: profile, stats, recovery code · 1.4.1 profile button in the top bar · 1.5.0 tutorial · 2.0.0 redesign: brass lock on green enamel · 2.1.0 moon/sun toggle, quieter home, bug reports · 2.1.1 profile buttons fill the row in the installed app · 2.1.2 pasted recovery codes keep their last character · 2.1.3 sheets scroll on small screens, back returns home, Escape closes sheets, taken names caught early · 2.1.4 short help that explains the stars · 2.2.0 share a picture of the daily result, with a streak of days · 2.2.1 share button only after solving today · 2.3.0 a clear next-level button on the win screen · 2.4.0 a map of vaults that open with stars · 2.4.1 a gentler first level; the classic riddle moves to level 5 · 2.5.0 themes · 2.6.0 coins: earned by playing, spent on themes · 2.6.1 calmer home and win screens, random challenges at the player's level · 2.6.2 an unfinished random challenge waits for the player, or can be swapped for another · 2.6.3 back on Android closes the open window instead of leaving the game · 2.6.4 levels 21-40 get harder step by step · 2.7.0 sounds, with a mute button · 2.7.1 the install card shows after the first level · 2.8.0 the game offers the recovery code, and asks to keep it before installing on iPhone · 2.8.1 colors on phones older than iOS 17.5
+const VERSION='2.8.1';
 const KEY='lockpuzzle.v1';
 let save={done:{},cur:1,prog:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s.done==='object')save=Object.assign(save,s,{prog:s.prog||{}})}catch(e){}
@@ -814,8 +832,12 @@ const curSkin=()=>SKINS.some(k=>k.id===save.skin)&&owns(save.skin)?save.skin:'cl
 if(save.theme!=='light'&&save.theme!=='dark'){save.theme=document.documentElement.dataset.theme==='dark'?'dark':'light';store()}
 const MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.3 8.3 0 0 1 9.4 4a8.3 8.3 0 1 0 10.6 10.6z"/></svg>';
 const SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>';
+// Browsers older than Safari 17.5 / Chrome 123 don't know light-dark(): the windows came out transparent. There, the right half of each pair is written in.
+const oldCss=CSS.supports('color','light-dark(#000,#fff)')?null:[...document.querySelectorAll('style')].map(el=>[el,el.textContent]);
+const LD_ARG='((?:[^(),]|\\([^()]*\\))+)',LD=new RegExp(`light-dark\\(${LD_ARG},${LD_ARG}\\)`,'g');
+const fixOldCss=()=>oldCss&&oldCss.forEach(([el,t])=>{if(t.includes('light-dark('))el.textContent=t.replace(LD,save.theme==='dark'?'$2':'$1')});
 function applyTheme(){
- document.documentElement.dataset.theme=save.theme;document.documentElement.dataset.skin=curSkin();
+ fixOldCss();document.documentElement.dataset.theme=save.theme;document.documentElement.dataset.skin=curSkin();
  document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.documentElement).getPropertyValue('--hero').trim();
  const b=document.getElementById('themeBtn');
  if(b){b.innerHTML=save.theme==='dark'?SUN:MOON;b.setAttribute('aria-label',save.theme==='dark'?'מעבר למצב בהיר':'מעבר למצב כהה')}
@@ -1436,7 +1458,7 @@ document.addEventListener('click',e=>{
  if(a==='bug'){$('helpS').classList.add('off');$('profS').classList.add('off');$('bugS').classList.remove('off');setTimeout(()=>$('bugIn').focus(),350);return}
  if(a==='sendbug')return sendBug();
  if(a==='newcode')return makeCode();
- if(a==='copycode'){navigator.clipboard?.writeText(save.code).then(()=>toast('הקוד הועתק'),()=>toast('סמנו את הקוד והעתיקו'));return}
+ if(a==='copycode'){navigator.clipboard?.writeText(save.code).then(()=>{kept();toast('הקוד הועתק')},()=>toast('סמנו את הקוד והעתיקו'));return}
  if(a==='restore'){$('restIn').value='';$('restS').classList.remove('off');setTimeout(()=>$('restIn').focus(),350);return}
  if(a==='dorestore')return doRestore();
  if(a==='next'){$('win').classList.add('off');$('winLock').classList.remove('open');const n=+$('nextBtn').dataset.lv||0;return setTimeout(()=>startLevel(n),200)}
@@ -1567,8 +1589,12 @@ async function sendBug(){
  catch(err){const e=String(err.message);toast(e.includes('too many')?'שלחתם הרבה דיווחים היום. נסו שוב מחר':missingFn(e)?SOON_MSG:NET)}
  finally{$('bugGo').disabled=false}
 }
+async function newCode(){const c=await rpc('player_code',{p_player:save.pid});save.code=fmtCode(c);save.reg=1;store();renderCode();syncProgress(true)}
+// makes a code only if there is none: a new one would cancel the code the player already kept
+let codeBusy=null;
+const ensureCode=()=>save.code?Promise.resolve():codeBusy=codeBusy||newCode().finally(()=>{codeBusy=null});
 async function makeCode(){
- try{const c=await rpc('player_code',{p_player:save.pid});save.code=fmtCode(c);save.reg=1;store();renderCode();syncProgress(true);toast('נוצר קוד שחזור. שמרו אותו')}
+ try{await newCode();toast('נוצר קוד שחזור. שמרו אותו')}
  catch(err){toast(missingFn(String(err.message))?SOON_MSG:NET)}
 }
 async function doRestore(){
@@ -1741,12 +1767,41 @@ const IC={
 };
 const step=(n,t,s,mock)=>`<li><span class="n">${n}</span><div><b>${t}</b><small>${s}</small><div class="mock">${mock}</div></div></li>`;
 const appMock='<img src="icon-192.png" alt=""><span class="sp">המנעול</span>';
+// ---- offering the recovery code ----
+// The stars are on the server, but only this browser knows which player they belong to. The code is the way back, so the game offers it:
+// on the home screen after a few levels, and before moving to a place with its own storage (the installed app on iPhone, or another browser).
+// save.bkP = a code was made here but the player hasn't kept it yet, save.bkx = solved levels when the card was closed (it returns 10 levels later).
+const BK_LEVELS=3;
+const solvedN=()=>Object.keys(save.done||{}).length;
+const codeKept=()=>!!save.code&&!save.bkP;
+const wantBk=()=>!codeKept()&&solvedN()>=(save.bkx==null?BK_LEVELS:save.bkx+10);
+const leavesStorage=()=>!standalone()&&(isIOS||inApp)&&(solvedN()>0||!!save.reg);
+const codeBox=()=>`<div class="linkbox big">${esc(save.code)}</div>`;
+const copyCode=()=>navigator.clipboard?navigator.clipboard.writeText(save.code):Promise.reject();
+const kept=()=>{delete save.bkP;store();syncInstCard()};
+const loadHTML=(t)=>`<h2>${t}</h2><p class="lead">מכינים קוד…</p>`;
+async function openBk(){
+ const t='הקוד שלך',body=$('bkBody');body.innerHTML=loadHTML(t);$('bkS').classList.remove('off');
+ try{const had=!!save.code;await ensureCode();if(!had){save.bkP=1;store()}}
+ catch(err){body.innerHTML=`<h2>${t}</h2><p class="lead">${NET}</p><button class="pri" data-act="bkopen">ניסיון נוסף</button><button class="sec" data-act="closebk2">סגירה</button>`;return}
+ body.innerHTML=`<h2>${t}</h2><p class="lead">אם תחליפו טלפון או שנתוני הדפדפן יימחקו, הקוד יחזיר את הכוכבים, המטבעות והכינוי. שמרו אותו במקום בטוח ואל תשתפו אותו.</p>${codeBox()}<button class="pri" data-act="bkcopy">העתקת הקוד</button>${navigator.share?'<button class="sec" data-act="bkshare">שליחה לעצמי</button>':''}<button class="sec" data-act="bkdone">שמרתי את הקוד</button>`;
+}
+async function openInstall(){
+ const body=$('instBody');$('instS').classList.remove('off');
+ if(!leavesStorage()){body.innerHTML=instHTML();return}
+ const t='קודם שומרים את ההתקדמות';body.innerHTML=loadHTML(t);
+ try{const had=!!save.code;await ensureCode();if(!had){save.bkP=1;store()}}
+ catch(err){body.innerHTML=`<h2>${t}</h2><p class="lead">${NET}. בלי קוד, ${inApp?'בדפדפן':'באפליקציה'} מתחילים מאפס.</p><button class="pri" data-act="install">ניסיון נוסף</button><button class="sec" data-act="inststeps">המשך בלי קוד</button>`;return}
+ body.innerHTML=`<h2>${t}</h2><p class="lead">${inApp?'הדפדפן לא מכיר':'האפליקציה באייפון לא מכירה'} את מה ששיחקתם כאן. עם הקוד הזה ממשיכים שם מאותו מקום.</p>${codeBox()}<button class="pri" data-act="instcopy">העתקת הקוד והמשך</button><button class="sec" data-act="inststeps">המשך בלי להעתיק</button>`;
+}
 function instHTML(){
- if(inApp)return `<h2>פתחו בדפדפן</h2><p class="lead">האפליקציה שבתוכה נפתח הקישור לא מאפשרת להתקין. פתחו אותו ב-${isIOS?'Safari':'Chrome'}, ושם לחצו שוב על "התקנה".</p><div class="linkbox" id="lnk">${location.href.replace(/[<>&"]/g,'')}</div><button class="pri" data-act="copylink">העתקת הקישור</button><button class="sec" data-act="closeinst2">סגירה</button>`;
- if(isIOS)return `<h2>הופכים לאפליקציה</h2><p class="lead">3 צעדים קצרים, פחות מחצי דקה</p><ol class="steps">`+
+ const code=leavesStorage()&&save.code;
+ if(inApp)return `<h2>פתחו בדפדפן</h2><p class="lead">האפליקציה שבתוכה נפתח הקישור לא מאפשרת להתקין. פתחו אותו ב-${isIOS?'Safari':'Chrome'}, ושם לחצו שוב על "התקנה".</p><div class="linkbox" id="lnk">${location.href.replace(/[<>&"]/g,'')}</div>${code?`<p class="lead">בדפדפן: פרופיל, ואז "יש לי קוד שחזור". הקוד שלך:</p>${codeBox()}`:''}<button class="pri" data-act="copylink">העתקת הקישור</button><button class="sec" data-act="closeinst2">סגירה</button>`;
+ if(isIOS)return `<h2>הופכים לאפליקציה</h2><p class="lead">${code?4:3} צעדים קצרים, פחות מדקה</p><ol class="steps">`+
   step(1,'לוחצים על כפתור השיתוף','בסרגל של הדפדפן. אם הוא לא מופיע, הוא בתוך תפריט ה-•••',IC.share+'<span class="sp">שיתוף</span>')+
   step(2,'בוחרים "הוסף למסך הבית"','אם צריך, גוללים קצת למטה ברשימה','<span class="sp">הוסף למסך הבית</span>'+IC.plus)+
   step(3,'לוחצים "הוסף"','האייקון מופיע במסך הבית, ומשם המשחק נפתח במסך מלא',appMock+'<span class="add">הוסף</span>')+
+  (code?step(4,'מזינים את הקוד באפליקציה','במסך הראשי לוחצים "יש לי קוד" ומדביקים',`<span class="sp" dir="ltr">${esc(code)}</span>`):'')+
   `</ol><button class="pri" data-act="closeinst2">הבנתי</button>`;
  if(isAndroid)return `<h2>הופכים לאפליקציה</h2><p class="lead">3 צעדים קצרים ב-Chrome</p><ol class="steps">`+
   step(1,'לוחצים על שלוש הנקודות','בפינה העליונה של הדפדפן',IC.dots+'<span class="sp">תפריט</span>')+
@@ -1755,7 +1810,10 @@ function instHTML(){
   `</ol><button class="pri" data-act="closeinst2">הבנתי</button>`;
  return `<h2>הופכים לאפליקציה</h2><p class="lead">במחשב, ב-Chrome או ב-Edge: לוחצים על סמל ההתקנה בצד שורת הכתובת ומאשרים. בטלפון: פותחים את הקישור ובוחרים "הוספה למסך הבית".</p><button class="pri" data-act="closeinst2">הבנתי</button>`;
 }
-function syncInstCard(){let x=false;try{x=localStorage.getItem('lockpuzzle.instx')==='1'}catch(e){}$('instCard').hidden=standalone()||x||!(isIOS||isAndroid)||!Object.keys(save.done).length}
+function syncInstCard(){ // one card at a time, the code first
+ const bk=wantBk();$('bkCard').hidden=!bk;
+ $('haveCard').hidden=!(isIOS&&standalone()&&!solvedN()&&!save.code&&!save.havex);
+ let x=false;try{x=localStorage.getItem('lockpuzzle.instx')==='1'}catch(e){}$('instCard').hidden=bk||standalone()||x||!(isIOS||isAndroid)||!Object.keys(save.done).length}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;syncInstCard()});
 addEventListener('appinstalled',()=>{deferred=null;$('instCard').hidden=true;$('instS').classList.add('off');toast('המשחק הותקן')});
 syncInstCard();
@@ -1764,8 +1822,17 @@ document.addEventListener('click',async e=>{
  if(a==='install'){
   $('profS').classList.add('off');
   if(deferred){try{deferred.prompt();const r=await deferred.userChoice;if(r.outcome==='accepted')$('instCard').hidden=true}catch(err){}deferred=null;return}
-  $('instBody').innerHTML=instHTML();$('instS').classList.remove('off');return;
+  return openInstall();
  }
+ if(a==='inststeps'){$('instBody').innerHTML=instHTML();return}
+ if(a==='instcopy'){try{await copyCode();kept();toast('הקוד הועתק')}catch(err){toast('לא הצלחנו להעתיק. הקוד מופיע גם בהמשך')}$('instBody').innerHTML=instHTML();return}
+ if(a==='bkopen')return openBk();
+ if(a==='bkx'){save.bkx=solvedN();store();syncInstCard();return}
+ if(a==='havex'){save.havex=1;store();syncInstCard();return}
+ if(a==='bkcopy'){try{await copyCode();kept();toast('הקוד הועתק')}catch(err){toast('סמנו את הקוד והעתיקו')}return}
+ if(a==='bkshare'){try{await navigator.share({text:`קוד השחזור שלי במשחק המנעול: ${save.code}\n${SHARE_URL}`});kept()}catch(err){}return}
+ if(a==='bkdone'){kept();$('bkS').classList.add('off');return}
+ if(a==='closebk2'||(a==='closebk'&&e.target===b)){$('bkS').classList.add('off');return}
  if(a==='instx'){$('instCard').hidden=true;try{localStorage.setItem('lockpuzzle.instx','1')}catch(err){}return}
  if(a==='closeinst2'||(a==='closeinst'&&e.target===b)){$('instS').classList.add('off');return}
  if(a==='copylink'){try{await navigator.clipboard.writeText(location.href);toast('הקישור הועתק')}catch(err){toast('סמנו את הקישור והעתיקו')}}

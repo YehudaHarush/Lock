@@ -14,6 +14,7 @@ from playwright.sync_api import sync_playwright
 
 import common
 import test_app
+import test_backup
 import test_coins
 import test_daily
 import test_gameplay
@@ -49,7 +50,7 @@ def main():
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch()
-            for name, suite in [('Gameplay', test_gameplay), ('Daily puzzle', test_daily), ('App and layout', test_app), ('Players', test_players), ('Tutorial', test_tutorial), ('Theme, home and bug reports', test_ui), ('Vaults', test_vaults), ('Coins', test_coins), ('Themes', test_themes), ('Sounds', test_sound)]:
+            for name, suite in [('Gameplay', test_gameplay), ('Daily puzzle', test_daily), ('App and layout', test_app), ('Players', test_players), ('Recovery code offer', test_backup), ('Tutorial', test_tutorial), ('Theme, home and bug reports', test_ui), ('Vaults', test_vaults), ('Coins', test_coins), ('Themes', test_themes), ('Sounds', test_sound)]:
                 print(f'\n=== {name} ===', flush=True)
                 try:
                     suite.run(browser)

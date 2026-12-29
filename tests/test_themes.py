@@ -121,4 +121,22 @@ def run(browser):
         ok(f'{sk}: home, shop and level fit at 320px', h and a and pg.evaluate(SKIN) == sk and pg.evaluate("document.documentElement.scrollWidth<=innerWidth"))
         errs_all += errs; ctx.close()
 
+    # browsers without light-dark() (iPhones before iOS 17.5): every color comes out the same as in a new browser
+    OLD = "const f=CSS.supports.bind(CSS);CSS.supports=(...a)=>String(a[1]).includes('light-dark')?false:f(...a);"
+    COLORS = """()=>[...document.querySelectorAll('body *')].map(e=>{const c=getComputedStyle(e);return [c.color,c.backgroundColor,c.fill,c.boxShadow].join('|')})"""
+    for th in ('light', 'dark'):
+        got = []
+        for old in (False, True):
+            ctx = new_context(browser, viewport={'width': 390, 'height': 844})
+            if old:
+                ctx.add_init_script(OLD)
+            st = {'done': {str(i): 3 for i in range(1, 6)}, 'seenHelp': 1, 'tut': 1, 'prog': {}, 'lvv': 4, 'theme': 'dark' if th == 'light' else 'light', 'pid': 'cccccccc-1111-4000-8000-000000000009'}
+            ctx.add_init_script(f"localStorage.setItem('lockpuzzle.v1',{json.dumps(json.dumps(st))})")
+            pg = ctx.new_page(); pg.goto(BASE); pg.wait_for_timeout(500)
+            pg.add_style_tag(content='*,*::before,*::after{transition:none!important;animation:none!important}')
+            pg.click('#themeBtn'); pg.wait_for_timeout(300)
+            left = pg.evaluate("[...document.querySelectorAll('style')].filter(e=>e.textContent.includes('light-dark(')).length")
+            got.append((pg.evaluate(COLORS), left)); ctx.close()
+        ok(f'old browsers get the same {th} colors', got[0][0] == got[1][0] and got[0][1] > 0 and got[1][1] == 0, [g[1] for g in got])
+
     ok('no script errors (themes)', not errs_all, errs_all)
